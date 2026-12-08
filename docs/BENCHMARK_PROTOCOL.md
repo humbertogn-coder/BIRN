@@ -57,3 +57,48 @@ the mean predictor). Comparisons with MLP/GRU are reported but are not part of t
 Three seeds, one topology per setting, a small learning-rate grid, short training budgets
 (chosen from validation-only calibration runs for wall-time reasons), and float64 on 2 CPU
 cores. Results are indicative, not a ranking of methods.
+
+## phase3-comparison-v1 (frozen 2026-12-08)
+
+Config: `configs/phase3_comparison.json`. Script: `benchmarks/synthetic/phase3_comparison.py`
+(imports data preparation and reference baselines unchanged from the Phase 2 script).
+
+**Questions.** (1) H2 — does the compartmental structure help compared with an unstructured
+monolithic reaction network of equal size, with disconnected compartments, and with a single
+compartment? (2) Was Phase 2 limited by concentration scale (near-linear kinetics), by size,
+or by the optimization budget? (3) How do trained kinetics compare with fixed random kinetics
+(reservoir) and with a generic Neural ODE of equal state dimension?
+
+**Tasks.** Friedman #1 (static) and NARMA-10 (temporal), with the Phase 2 splits, seeds,
+standardization and metrics (R², NRMSE).
+
+**Trained variants** (identical training budget to Phase 2; learning rate from {0.03, 0.1}
+on seed 0; seeds 0–2):
+
+| Variant | States | Description |
+|---|---|---|
+| `birn_n4` | 16 | Phase 2 BIRN (static: ring of membranes; sequence: directed chain of CSTRs) |
+| `mono16` | 16 | one compartment, 16 species, random mass-conserving network: conversion ring + random conversions + 4 catalytic steps; total reactions = BIRN kinetic parameters (static 40, sequence 36); inputs into 4 species; structure seed 0 |
+| `birn_n4_disconnected` | 16 | 4 compartments, no transport (sequence: parallel CSTRs) |
+| `birn_n1` | 4 | single compartment |
+| `birn_n8` | 32 | 8 compartments, default topology |
+| `birn_n4_scale4` | 16 | `birn_n4` with 4× initial input concentrations (encoder range and bias) |
+| `node16` | 16 | Neural ODE, tanh MLP vector field (width 16), same solver policy |
+| `mlp`, `gru4`, `gru16` | — | Phase 2 neural baselines at the same budget |
+
+**Long-budget check.** `birn_n4` retrained with 2× steps at its selected learning rate.
+
+**Reservoir screening.** Kinetics, transport, flows and encoder fixed at their random
+initialization; only a ridge readout on standardized concentrations is fitted (α from
+{1e-8 … 1} on validation). Configurations: N = 1, 4, 8, 16, 32; N = 8 with no / chain /
+ring / complete transport; homogeneous (k = 1) and wide (0.01–100) rate ranges; 4× input
+scale; linear-only motif. Seeds 0–2.
+
+**Pre-declared readings** (descriptive, n = 3, no significance claims): a variant is
+"clearly better" if the difference of means exceeds the sum of the two seed SDs. Phase 3
+gate (master spec §10): the matched-budget comparison is reported with errors, costs and
+seed variability, and where compartmentalization helps or fails is explained.
+
+**Theory used in the interpretation.** For equal volumes a compartment network is exactly a
+monolithic network over species copies (transport = first-order interconversion);
+verified numerically in `tests/test_phase3.py` (`birn.equivalence.to_monolithic`).

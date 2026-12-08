@@ -50,6 +50,21 @@ def log_uniform(key: jax.Array, shape: tuple[int, ...], low: float, high: float)
     return jnp.exp(jnp.log(low) + u * (jnp.log(high) - jnp.log(low)))
 
 
+def _input_indices(network: CompartmentNetwork, input_species) -> tuple[int, ...]:
+    names = (input_species,) if isinstance(input_species, str) else tuple(input_species)
+    if not names:
+        raise ValueError("At least one input species is required.")
+    return tuple(network.reactions.species_index(name) for name in names)  # raises if unknown
+
+
+def _set_input_concentrations(network, indices, values) -> jax.Array:
+    """Place ``values`` (length ``N * k``) into the ``k`` input species of every compartment."""
+    k = len(indices)
+    block = values.reshape(network.n_compartments, k)
+    state = jnp.zeros(network.state_shape, dtype=values.dtype)
+    return state.at[:, jnp.array(indices)].set(block)
+
+
 def count_parameters(params) -> int:
     return int(sum(leaf.size for leaf in jax.tree_util.tree_leaves(params)))
 
@@ -82,26 +97,31 @@ def _physical_transport(params) -> dict:
 class StaticReactorModel:
     """Batch reactor network as a static nonlinear map ``x -> y``.
 
-    ``x`` must be nonnegative with shape ``(n_inputs,)``. The initial concentration of
-    ``input_species`` in compartment ``i`` is ``b_i + sum_j x_j E_ji`` with ``b, E >= 0``;
-    all other species start at zero. Outputs are ``W vec(c(T)) + w0``.
+    ``x`` must be nonnegative with shape ``(n_inputs,)``. The initial concentration of each
+    input species ``s`` in compartment ``i`` is ``b_is + sum_j x_j E_j,is`` with ``b, E >= 0``;
+    all other species start at zero. Outputs are ``W vec(c(T)) + w0``. ``input_species`` may
+    be one name or a tuple of names; ``input_scale`` multiplies the initial encoder range and
+    bias (concentration scale of the inputs at initialization).
     """
 
     network: CompartmentNetwork
     n_inputs: int
     n_outputs: int = 1
-    input_species: str = "A"
+    input_species: str | tuple[str, ...] = "A"
     horizon: float = 5.0
     solver: SolverConfig = field(default_factory=lambda: TRAINING_SOLVER)
     rate_range: tuple[float, float] = (0.1, 10.0)
     conductance_range: tuple[float, float] = (0.1, 1.0)
     encoder_range: tuple[float, float] = (0.2, 1.0)
+    input_scale: float = 1.0
     readout_scale: float = 0.1
 
     def __post_init__(self) -> None:
         if self.network.throughflow:
             raise ValueError("StaticReactorModel requires a closed network (throughflow=False).")
-        self.network.reactions.species_index(self.input_species)  # raises if unknown
+        _input_indices(self.network, self.input_species)  # raises if unknown
+        if self.input_scale <= 0:
+            raise ValueError("input_scale must be positive.")
         if self.horizon <= 0:
             raise ValueError("horizon must be positive.")
 
@@ -113,17 +133,18 @@ class StaticReactorModel:
         net = self.network
         k_rates, k_transport, k_encoder, k_readout = jax.random.split(key, 4)
         rates = log_uniform(k_rates, (net.n_compartments, net.n_reactions), *self.rate_range)
+        n_targets = net.n_compartments * len(_input_indices(net, self.input_species))
         encoder = jax.random.uniform(
             k_encoder,
-            (self.n_inputs, net.n_compartments),
-            minval=self.encoder_range[0],
-            maxval=self.encoder_range[1],
+            (self.n_inputs, n_targets),
+            minval=self.input_scale * self.encoder_range[0],
+            maxval=self.input_scale * self.encoder_range[1],
         )
         return {
             "raw_rates": inverse_positive(rates),
             **_transport_params(net, k_transport, self.conductance_range),
             "raw_encoder": inverse_positive(encoder),
-            "raw_input_bias": inverse_positive(jnp.full(net.n_compartments, 0.1)),
+            "raw_input_bias": inverse_positive(jnp.full(n_targets, 0.1 * self.input_scale)),
             "readout": init_linear_readout(
                 k_readout, self.n_features, self.n_outputs, self.readout_scale
             ),
@@ -135,10 +156,9 @@ class StaticReactorModel:
         )
 
     def initial_concentrations(self, params: dict, x: jax.Array) -> jax.Array:
-        net = self.network
         dose = positive(params["raw_input_bias"]) + jnp.asarray(x) @ positive(params["raw_encoder"])
-        index = net.reactions.species_index(self.input_species)
-        return jnp.zeros(net.state_shape, dtype=dose.dtype).at[:, index].set(dose)
+        indices = _input_indices(self.network, self.input_species)
+        return _set_input_concentrations(self.network, indices, dose)
 
     def final_concentrations(self, params: dict, x: jax.Array) -> jax.Array:
         trajectory = simulate(
@@ -173,19 +193,22 @@ class SequenceReactorModel:
     network: CompartmentNetwork
     n_inputs: int
     n_outputs: int = 1
-    input_species: str = "A"
+    input_species: str | tuple[str, ...] = "A"
     interval: float = 1.0
     solver: SolverConfig = field(default_factory=lambda: TRAINING_SOLVER)
     rate_range: tuple[float, float] = (0.1, 10.0)
     conductance_range: tuple[float, float] = (0.1, 1.0)
     residence_time_range: tuple[float, float] = (1.0, 10.0)
     encoder_range: tuple[float, float] = (0.2, 1.0)
+    input_scale: float = 1.0
     readout_scale: float = 0.1
 
     def __post_init__(self) -> None:
         if not self.network.throughflow:
             raise ValueError("SequenceReactorModel requires throughflow=True (CSTR network).")
-        self.network.reactions.species_index(self.input_species)
+        _input_indices(self.network, self.input_species)
+        if self.input_scale <= 0:
+            raise ValueError("input_scale must be positive.")
         if self.interval <= 0:
             raise ValueError("interval must be positive.")
 
@@ -199,30 +222,30 @@ class SequenceReactorModel:
         rates = log_uniform(k_rates, (net.n_compartments, net.n_reactions), *self.rate_range)
         residence = log_uniform(k_flow, (net.n_compartments,), *self.residence_time_range)
         flow = jnp.asarray(net.volumes) / residence
+        n_targets = net.n_compartments * len(_input_indices(net, self.input_species))
         encoder = jax.random.uniform(
             k_encoder,
-            (self.n_inputs, net.n_compartments),
-            minval=self.encoder_range[0],
-            maxval=self.encoder_range[1],
+            (self.n_inputs, n_targets),
+            minval=self.input_scale * self.encoder_range[0],
+            maxval=self.input_scale * self.encoder_range[1],
         )
         return {
             "raw_rates": inverse_positive(rates),
             **_transport_params(net, k_transport, self.conductance_range),
             "raw_flow": inverse_positive(flow),
             "raw_encoder": inverse_positive(encoder),
-            "raw_feed_bias": inverse_positive(jnp.full(net.n_compartments, 0.1)),
+            "raw_feed_bias": inverse_positive(jnp.full(n_targets, 0.1 * self.input_scale)),
             "readout": init_linear_readout(
                 k_readout, self.n_features, self.n_outputs, self.readout_scale
             ),
         }
 
     def network_parameters(self, params: dict, u: jax.Array) -> NetworkParameters:
-        net = self.network
-        feed_a = positive(params["raw_feed_bias"]) + jnp.asarray(u) @ positive(
+        feed_values = positive(params["raw_feed_bias"]) + jnp.asarray(u) @ positive(
             params["raw_encoder"]
         )
-        index = net.reactions.species_index(self.input_species)
-        feed = jnp.zeros(net.state_shape, dtype=feed_a.dtype).at[:, index].set(feed_a)
+        indices = _input_indices(self.network, self.input_species)
+        feed = _set_input_concentrations(self.network, indices, feed_values)
         return NetworkParameters(
             rate_constants=positive(params["raw_rates"]),
             flow_rate=positive(params["raw_flow"]),
