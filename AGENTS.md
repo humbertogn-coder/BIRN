@@ -81,5 +81,6 @@ experiment ID instead (`docs/BENCHMARK_PROTOCOL.md`).
 - `src/birn/tasks.py` — synthetic task generators (XOR, Friedman #1, delay, NARMA-10)
 - `src/birn/baselines.py` — Equinox MLP/GRU, lagged inputs (linear baselines use scikit-learn)
 - `configs/`, `benchmarks/` — frozen experiment configs and scripts (`docs/BENCHMARK_PROTOCOL.md`)
+- `scripts/push_to_github.bat` — Carlos's push helper (refuses to push while the GitHub repo is public)
 - `tests/tolerances.py` — predeclared numerical tolerances
 - `docs/MATHEMATICS.md` — the equations actually implemented, with sign conventions
