@@ -242,3 +242,49 @@ Phase 2 delivers the functional core (`StaticReactorModel`, `SequenceReactorMode
 **Rationale.** The pilot showed that design choices that would be frozen into a public API
 (solver, encoding, concentration scale, topology) are still open scientific questions.
 Wrapping them now would create churn. Revisit after Phase 3.
+
+---
+
+## D-0025 — Multiple input species and input scale (2026-12-08, active)
+
+**Decision.** `StaticReactorModel` and `SequenceReactorModel` accept `input_species` as one
+name or a tuple (encoder shape `(n_inputs, N·k)`) and an `input_scale` that multiplies the
+initial encoder range and bias. Defaults reproduce Phase 2 bit for bit (verified for seeds
+0–2: parameters and outputs identical to commit `3136254`).
+
+**Rationale.** Needed for the monolithic control (inputs into 4 of 16 species) and to test
+the concentration-scale hypothesis from Phase 2.
+
+## D-0026 — Monolithic control network design (2026-12-08, active)
+
+**Decision.** `motifs.random_conversion_network(n, n_conversions, n_catalytic, seed)`: a
+conversion ring over all species (every species produced and consumed), further random
+first-order conversions, and random catalytic steps `X_i + X_c → X_j + X_c`. Phase 3 uses 16
+species, 4 catalytic steps and a total number of reactions equal to BIRN's kinetic
+parameter count (static 40 = 24 rates + 16 conductances; sequence 36 = 24 + 12), one fixed
+structure seed.
+
+**Rationale.** By the proposition in `docs/MATHEMATICS.md` §9 an equal-volume compartment
+network *is* a structured monolithic network, so the informative control is an
+*unstructured* network matched in states, reactions and number of nonlinear steps.
+**Limitation:** a single random structure; structure variability is not sampled.
+
+## D-0027 — Neural ODE baseline (2026-12-08, active)
+
+**Decision.** Generic continuous-time baselines in `birn.baselines`: static
+`z(0) = E x + b`, `dz/dt = MLP(z)`, `y = W z(T)`; sequence `dz/dt = MLP([z, u_n])` per
+interval from `z = 0`. Tanh MLP of width 16, state 16 (matched to BIRN N = 4), same adaptive
+solver policy. Parameter counts are larger than BIRN (737 static, 577 sequence vs 101/65)
+and are reported. For the solver check, trained Equinox parameters are transplanted into the
+check model's tree structure because the solver is static tree metadata.
+
+## D-0028 — Resumable Phase 3 runs (2026-12-08, active)
+
+**Problem.** The cloud machine restarted about one minute after `phase3-comparison-v1` was
+launched (17:34 local), killing both processes after a single training run.
+
+**Decision.** The Phase 3 script stores the parameters of every learning-rate-selection run
+and skips already recorded runs with `--resume`; reference rows are not duplicated. The
+experiment definition is unchanged. Tested by killing a smoke run after 12 runs and resuming
+(31 expected rows, no duplicates). The full run was restarted from scratch at the resulting
+commit; the partial results of the killed run were discarded.

@@ -44,11 +44,38 @@ from birn.baselines import (  # noqa: E402
 from birn.metrics import mse, nrmse, r2_score, rmse  # noqa: E402
 from birn.network import SequenceReactorModel, StaticReactorModel, count_parameters  # noqa: E402
 from birn.provenance import run_metadata, write_manifest  # noqa: E402
-from birn.training import TrainingConfig, fit  # noqa: E402
+from birn.training import FitResult, TrainingConfig, fit  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "artifacts" / "phase3"
 SOLVED_FAMILIES = ("birn", "monolithic", "neural_ode")
+PARAMS_DIR = OUT / "params"
+
+
+# ============================================================================ resumability
+# The cloud machine can restart during long runs. Every learning-rate-selection run stores its
+# best parameters, and every finished run is appended to the results file, so that
+# ``--resume`` skips completed work. Resuming never changes what is computed.
+def params_path(part: str, name: str, lr: float) -> Path:
+    return PARAMS_DIR / f"{part}_{name}_seed0_lr{lr}.npz"
+
+
+def save_params(path: Path, params) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(path, *[np.asarray(leaf) for leaf in jax.tree_util.tree_leaves(params)])
+
+
+def load_params(path: Path, template):
+    data = np.load(path)
+    leaves = [jnp.asarray(data[f"arr_{i}"]) for i in range(len(data.files))]
+    return jax.tree_util.tree_unflatten(jax.tree_util.tree_structure(template), leaves)
+
+
+def find_row(rows: list, **match):
+    for row in rows:
+        if all(row.get(k) == v for k, v in match.items()):
+            return row
+    return None
 
 
 # ============================================================================ model factory
@@ -266,19 +293,37 @@ def record(kind, part, name, seed, lr, result, n_states, n_params, test=None) ->
 
 def run_trained(part, config, prepared, path) -> dict:
     section = config[part]
+    existing = json.loads(path.read_text()) if path.exists() else []
+    n_inputs = prepared["splits"]["train"][0].shape[1] if part == "static" else 1
     selected = {}
     for name, variant in config["variants"].items():
         if variant.get("only") not in (None, part):
             continue
         grid = {}
         for lr in config["learning_rate_grid"]:
+            row = find_row(existing, kind="lr_selection", model=name, learning_rate=lr)
+            if row is not None and params_path(part, name, lr).exists():
+                template, _, _ = build(part, variant, config, jax.random.PRNGKey(0), n_inputs)
+                result = FitResult(
+                    params=load_params(params_path(part, name, lr), template),
+                    best_step=row["best_step"],
+                    best_validation=row["best_validation"],
+                    history=row.get("history", {}),
+                    failed=row["failed"],
+                    wall_time_s=row["wall_time_s"],
+                    compile_time_s=row["compile_time_s"],
+                )
+                grid[lr] = (result, row["n_states"], row["n_params"])
+                p2.log(f"{part} {name} seed0 lr={lr}: resumed from saved parameters")
+                continue
             result, n_states, n_params = train(
                 part, variant, 0, lr, prepared, config, section["steps"]
             )
             grid[lr] = (result, n_states, n_params)
-            p2.append_result(
-                path, record("lr_selection", part, name, 0, lr, result, n_states, n_params)
-            )
+            save_params(params_path(part, name, lr), result.params)
+            row = record("lr_selection", part, name, 0, lr, result, n_states, n_params)
+            row["history"] = result.history
+            p2.append_result(path, row)
             p2.log(
                 f"{part} {name} seed0 lr={lr}: val={result.best_validation:.4g} "
                 f"step={result.best_step} failed={result.failed} t={result.wall_time_s:.0f}s"
@@ -290,6 +335,8 @@ def run_trained(part, config, prepared, path) -> dict:
         best_lr = min(finite, key=lambda lr: finite[lr][0].best_validation)
         selected[name] = best_lr
         for seed in config["seeds"]:
+            if find_row(existing, kind="final", model=name, seed=seed) is not None:
+                continue
             if seed == 0:
                 result, n_states, n_params = grid[best_lr]
             else:
@@ -313,7 +360,10 @@ def run_long_budget(part, config, prepared, path, selected) -> None:
         if name not in selected:
             continue
         variant = config["variants"][name]
+        existing = json.loads(path.read_text()) if path.exists() else []
         for seed in config["seeds"]:
+            if find_row(existing, kind="long_budget", model=name, seed=seed) is not None:
+                continue
             result, n_states, n_params = train(
                 part, variant, seed, selected[name], prepared, config, steps
             )
@@ -331,9 +381,12 @@ def run_long_budget(part, config, prepared, path, selected) -> None:
 # ============================================================================ reservoir screening
 def run_reservoir(part, config, prepared, path) -> None:
     cfg = config["reservoir"]
+    existing = json.loads(path.read_text()) if path.exists() else []
     for cname, rc in cfg["configs"].items():
         variant = {"family": "birn", **rc}
         for seed in cfg["seeds"]:
+            if find_row(existing, kind="reservoir", model=cname, seed=seed) is not None:
+                continue
             t0 = time.perf_counter()
             if part == "static":
                 splits = prepared["splits"]
@@ -587,6 +640,7 @@ def main() -> None:
     parser.add_argument("--part", choices=["static", "sequence", "summary"], required=True)
     parser.add_argument("--config", default=str(REPO / "configs" / "phase3_comparison.json"))
     parser.add_argument("--skip", nargs="*", default=[], choices=["trained", "long", "reservoir"])
+    parser.add_argument("--resume", action="store_true", help="keep results and skip finished runs")
     args = parser.parse_args()
     config = json.loads(Path(args.config).read_text())
     OUT.mkdir(parents=True, exist_ok=True)
@@ -598,11 +652,16 @@ def main() -> None:
         return
     part = args.part
     metadata = run_metadata(REPO)
-    write_manifest(OUT / f"manifest_{part}.json", metadata=metadata, config=config, part=part)
-    p2.log(f"start {part} at git {metadata['git']['sha'][:10]} dirty={metadata['git']['dirty']}")
+    suffix = "_resume" if args.resume else ""
+    write_manifest(
+        OUT / f"manifest_{part}{suffix}.json", metadata=metadata, config=config, part=part
+    )
+    sha, dirty = metadata["git"]["sha"][:10], metadata["git"]["dirty"]
+    p2.log(f"start {part} at git {sha} dirty={dirty} resume={args.resume}")
     path = OUT / f"results_{part}.json"
-    if path.exists():
+    if path.exists() and not args.resume:
         path.unlink()
+    existing = json.loads(path.read_text()) if path.exists() else []
     task = config[part]["task"]
     if part == "static":
         prepared = p2.static_data(task, config["static"])
@@ -612,6 +671,8 @@ def main() -> None:
         references = p2.sequence_reference_baselines(task, prepared, config)
     for row in references:
         row["task"] = part
+        if find_row(existing, kind="reference", model=row["model"]) is not None:
+            continue
         p2.append_result(path, row)
         p2.log(f"{part} reference {row['model']}: {row['test']}")
     selected = {}

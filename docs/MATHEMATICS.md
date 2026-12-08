@@ -182,3 +182,34 @@ losses and metrics (washout).
   nonlinearity being tested.
 * Training integrates with adaptive Tsit5 (`rtol 1e-6`, `atol 1e-8`); a failed solve turns
   the output into NaN, which the training loop records as a failed run.
+
+## 9. Compartments as a structured monolithic network (Phase 3)
+
+**Proposition.** Let a closed compartment network have equal volumes `V`, kinetics `S, ν^r`,
+rate constants `k_i`, passive membranes with conductances `g_e` and directed edges with
+conductances `h_e`. Define the monolithic network over the `N·m` species copies `s@i` with
+
+```text
+for every compartment i and reaction l:   Σ_s ν^r_{s,l} s@i  →  Σ_s ν^p_{s,l} s@i      rate constant k_{i,l}
+for every membrane e = (i, j), species s:  s@i → s@j  and  s@j → s@i                    rate constant g_{e,s} / V
+for every directed edge e = (i → j):       s@i → s@j                                     rate constant h_{e,s} / V
+```
+
+Then the concentration trajectories of the two systems coincide: `c_{s@i}(t) = c_{i,s}(t)`.
+
+*Proof sketch.* Dividing the balance of §2 by `V`, the reaction term of compartment `i` is
+the mass-action rate of the copied reactions; the passive flux contributes
+`−(g/V) c_{i,s} + (g/V) c_{j,s}` to `dc_{i,s}/dt`, which is exactly the net rate of the pair
+of first-order conversions; the directed flux contributes `−(h/V) c_{i,s}` to the source and
+`+(h/V) c_{i,s}` to the target, the rate of the single conversion. ∎
+
+**Consequences.** (i) Compartmentalization adds no new dynamical class: it is a constraint
+(prior) on a larger reaction network — nonlinear steps act only within a block, copies of a
+species are coupled only linearly, and species identity is shared across blocks.
+(ii) H2 is therefore a question about the *usefulness of this prior*, which Phase 3 tests
+against an unstructured network with the same number of states and reactions
+(`motifs.random_conversion_network`). (iii) With unequal volumes the copies carry different
+volume factors and the map acts on amounts rather than concentrations; throughflow maps to
+zero-order sources and first-order sinks. Only the closed, equal-volume case is implemented
+(`birn.equivalence.to_monolithic`) and tested (agreement 1e-10 on a 3-compartment network
+with passive and directed transport).
