@@ -37,8 +37,8 @@ data provenance; no unauthorized publication.
 **Gate:** analytic errors and conservation within predeclared tolerances; FD gradients
 agree; no unexplained negative states; tests and example pass on a fresh install.
 
-**Gate status (2026-12-08):** met on the Linux cloud workspace (74 tests, results in
-`docs/STATUS.md`); pending confirmation on a fresh Windows install.
+**Gate status (2026-12-08):** met on Linux (fresh clone, Python 3.12 and 3.13; 74 tests;
+results in `docs/STATUS.md`); pending confirmation on a fresh Windows install.
 
 ## Phase 2 — Trainable fixed networks
 

@@ -38,6 +38,11 @@ Source: `python examples/phase1_reference_checks.py` at commit `a73a0b7` (clean 
 float64, CPU, 2026-12-08T20:32Z. Outputs in `artifacts/phase1/` (not in Git;
 regenerate with the command). Test suite: **74 passed** in ~39 s.
 
+**Fresh-install check (2026-12-08):** clone of the Git bundle at `7c62aad`, new Python
+3.12.16 virtual environment, `pip install -e ".[dev]"` → ruff clean, 74 passed, example
+reproduced; all metrics in `metrics.json` identical to the Python 3.13 run except
+wall-clock timings.
+
 Predeclared tolerances (`tests/tolerances.py`): analytic `atol 1e-7, rtol 1e-5`;
 invariants `1e-8` (`1e-12` for the round-off test); gradients `rtol 1e-6, atol 1e-9`.
 
@@ -77,7 +82,7 @@ Timings are from a shared 2-core VM and are indicative only.
 - Three tests failed on the first run because of test-construction/documentation errors;
   corrected without loosening tolerances (D-0019).
 - Not yet tested: float32 behaviour, stiff kinetics, long horizons, large networks
-  (N > 4), Windows native install, Python 3.12 (tested only on 3.13).
+  (N > 4), Windows native install (Linux only so far, Python 3.12 and 3.13).
 
 ## Open items (next steps, in order)
 
