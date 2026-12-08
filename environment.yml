@@ -1,0 +1,14 @@
+# Conda environment for BIRN development (CPU).
+# Usage (Anaconda Prompt, from the repository root):
+#   conda env create -f environment.yml
+#   conda activate birn
+#   python -m pip install -e ".[dev]"
+# Python 3.12 is the minimum supported by JAX 0.12 (docs/DECISIONS.md D-0003).
+# Scientific packages come from PyPI through the editable install so that the bounds in
+# pyproject.toml apply identically on Windows, WSL2/Linux and CI.
+name: birn
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip

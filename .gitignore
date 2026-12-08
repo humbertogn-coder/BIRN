@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Environments
+.venv/
+venv/
+env/
+.conda/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Secrets and local configuration (never commit)
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+secrets*.json
+
+# Data: raw and processed data are never committed; manifests are.
+data/raw/
+data/processed/
+data/private/
+data/**/*.csv
+data/**/*.parquet
+data/**/*.h5
+data/**/*.hdf5
+data/**/*.mat
+data/**/*.zip
+!data/**/manifest*.json
+!data/**/README.md
+
+# Run outputs: large artifacts stay local; selected summaries can be force-added.
+artifacts/*
+!artifacts/README.md
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

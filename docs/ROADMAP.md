@@ -1,0 +1,68 @@
+# Roadmap
+
+Indicative plan derived from `docs/PROJECT_MASTER.md` §10. A phase is complete only when
+its acceptance gate passes with recorded evidence in `docs/STATUS.md`. Legend:
+`[x]` done and verified, `[~]` partially done, `[ ]` not started.
+
+## Phase 0 — Setup and prior art
+
+- [x] Repository skeleton, master spec at `docs/PROJECT_MASTER.md`, `AGENTS.md`, README
+- [x] Packaging (`pyproject.toml`), `environment.yml`, `.gitignore`, CI workflow (not yet run)
+- [x] Decision log, status, roadmap
+- [~] `docs/LITERATURE.md` skeleton — references listed but **not verified** (no web access)
+- [ ] Prior-art search (RNCRN, CRNN, ChemReservoir, coupled CSTR computing, graph neural ODEs,
+      LTC/CfC, NEAT/pruning) with query log
+- [ ] Public data inventory: Stanford/Sakuu Li-metal (OSF 5DQWG) licence, schema, CE fields
+- [ ] Private GitHub repository `BIRN` created under Carlos's account; first push
+- [ ] Clean CPU install confirmed on Carlos's Windows/Anaconda machine
+
+**Gate:** confirmed workspace/remote, clean CPU environment, verified references and public
+data provenance; no unauthorized publication.
+
+## Phase 1 — Mathematical core (minimum prototype)
+
+- [ ] Stoichiometry with separate reactant orders and product coefficients; conservation laws
+- [ ] Mass-action kinetics with positive parameterization; zero-safe derivatives
+- [ ] Batch, constant-volume CSTR, compartments with passive and directed transport
+- [ ] Topology builders: none, chain, ring, star, complete
+- [ ] Fixed-step RK4 and Diffrax adaptive solvers (Tsit5, Dopri5, Kvaerno5)
+- [ ] Reference motifs: `A -> B`, `A + B -> P`, four-species memory motif, linear ablation
+- [ ] Tests: analytic solutions, CSTR transient, unequal-volume exchange, conservation,
+      open-system accounting, finite-difference and analytic gradients
+- [ ] Reproducible example with run manifest
+- [ ] Unequal-volume *flow* between tanks (tanks-in-series convection) — deferred
+- [ ] Additional kinetics (Michaelis–Menten, Hill, inhibition, Arrhenius) with tests
+
+**Gate:** analytic errors and conservation within predeclared tolerances; FD gradients
+agree; no unexplained negative states; tests and example pass on a fresh install.
+
+## Phase 2 — Trainable fixed networks
+
+- [ ] Input encoding (nonnegative, signed split channels), readout, `ReactorNetwork` API
+- [ ] Training loop (Optax), configs, seeds, run manifests
+- [ ] Static nonlinear tasks (XOR, nonlinear regression) and a memory task (delay/NARMA-10)
+- [ ] Baselines: persistence, MLP, GRU
+
+**Gate:** held-out performance beats a trivial baseline on one nonlinear and one temporal
+task, or the failure is documented and debugged.
+
+## Phase 3 — Topology and matched-budget comparison
+
+- [ ] Single vs compartmental (matched states/parameters), chain/ring/sparse, batch vs CSTR,
+      rate initialization, fixed vs trained kinetics, Neural ODE baseline, seeds
+
+## Phase 4 — Coulombic-efficiency benchmark
+
+- [ ] Public Li-metal data pipeline, grouped splits, leakage tests, CE baselines, BIRN-General
+
+## Phase 5 — Scientific extensions
+
+- [ ] BIRN-Physics, approved kMC auxiliary states, pruning, duplication (separate experiments)
+
+## Phase 6 — Library and dissemination
+
+- [ ] Stable API, docs, examples, releases, paper outline; coauthor/IP/licence approval
+
+## Phase 7 — Optional future research
+
+- [ ] PFR, fed-batch, stochastic kinetics, temperature, population dynamics, Li–SPAN
