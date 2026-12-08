@@ -21,20 +21,24 @@ data provenance; no unauthorized publication.
 
 ## Phase 1 — Mathematical core (minimum prototype)
 
-- [ ] Stoichiometry with separate reactant orders and product coefficients; conservation laws
-- [ ] Mass-action kinetics with positive parameterization; zero-safe derivatives
-- [ ] Batch, constant-volume CSTR, compartments with passive and directed transport
-- [ ] Topology builders: none, chain, ring, star, complete
-- [ ] Fixed-step RK4 and Diffrax adaptive solvers (Tsit5, Dopri5, Kvaerno5)
-- [ ] Reference motifs: `A -> B`, `A + B -> P`, four-species memory motif, linear ablation
-- [ ] Tests: analytic solutions, CSTR transient, unequal-volume exchange, conservation,
+- [x] Stoichiometry with separate reactant orders and product coefficients; conservation laws
+- [x] Mass-action kinetics with positive parameterization; zero-safe derivatives
+- [x] Batch, constant-volume CSTR, compartments with passive and directed transport
+- [x] Topology builders: none, chain, ring, star, complete
+- [x] Fixed-step RK4 and Diffrax adaptive solvers (Tsit5, Dopri5, Kvaerno5)
+- [x] Reference motifs: `A -> B`, `A + B -> P`, four-species memory motif, linear ablation
+- [x] Tests: analytic solutions, CSTR transient, unequal-volume exchange, conservation,
       open-system accounting, finite-difference and analytic gradients
-- [ ] Reproducible example with run manifest
+- [x] Reproducible example with run manifest
 - [ ] Unequal-volume *flow* between tanks (tanks-in-series convection) — deferred
 - [ ] Additional kinetics (Michaelis–Menten, Hill, inhibition, Arrhenius) with tests
+- [ ] Fresh install + tests + example on Carlos's Windows machine (Python 3.12)
 
 **Gate:** analytic errors and conservation within predeclared tolerances; FD gradients
 agree; no unexplained negative states; tests and example pass on a fresh install.
+
+**Gate status (2026-12-08):** met on Linux (fresh clone, Python 3.12 and 3.13; 74 tests;
+results in `docs/STATUS.md`); pending confirmation on a fresh Windows install.
 
 ## Phase 2 — Trainable fixed networks
 
