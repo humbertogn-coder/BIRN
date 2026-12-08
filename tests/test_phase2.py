@@ -43,6 +43,24 @@ def test_classification_metrics_and_stability():
     assert float(three) == pytest.approx(reference, rel=1e-12)
 
 
+def test_metrics_refuse_silent_broadcasting():
+    """Regression test for D-0022: (n,) predictions against (n, 1) targets."""
+    with pytest.raises(ValueError, match="Shape mismatch"):
+        nrmse(jnp.ones((5, 1)), jnp.ones(5))
+    with pytest.raises(ValueError, match="Shape mismatch"):
+        accuracy_from_logits(jnp.ones((5, 1)), jnp.ones(5))
+
+
+def test_ridge_on_lags_solves_the_delay_task():
+    from sklearn.linear_model import Ridge
+
+    u, y, _ = delay_task(2000, delay=3, seed=1)
+    ut, yt, _ = delay_task(500, delay=3, seed=2)
+    reg = Ridge(alpha=1.0).fit(lagged_inputs(u, 10)[10:], y[10:])
+    pred = reg.predict(lagged_inputs(ut, 10)).reshape(yt.shape)
+    assert float(nrmse(yt[10:], pred[10:])) < 0.05
+
+
 def test_split_signed_and_train_only_scaling():
     np.testing.assert_allclose(split_signed(jnp.array([1.5, -2.0])), [1.5, 0.0, 0.0, 2.0])
     scaling = fit_min_max(np.array([[0.0, 10.0], [2.0, 20.0]]))

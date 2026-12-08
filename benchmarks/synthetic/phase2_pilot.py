@@ -155,7 +155,7 @@ def static_reference_baselines(task, prepared, config) -> list[dict]:
             ("mean", {"rmse": float(rmse(y_te, mean_pred)), "r2": float(r2_score(y_te, mean_pred))})
         )
         reg = Ridge(alpha=config["static"]["ridge_alpha"]).fit(x_tr, y_tr)
-        pred = reg.predict(x_te)
+        pred = reg.predict(x_te).reshape(y_te.shape)  # sklearn may return (n,) (D-0022)
         rows.append(("ridge", {"rmse": float(rmse(y_te, pred)), "r2": float(r2_score(y_te, pred))}))
     return [{"task": task, "model": m, "kind": "reference", "test": t} for m, t in rows]
 
@@ -258,7 +258,8 @@ def sequence_reference_baselines(task, prepared, config) -> list[dict]:
         rows.append(("input_persistence", u_te.copy()))
     start = max(warm, lags)
     reg = Ridge(alpha=cfg["ridge_alpha"]).fit(lagged_inputs(u_tr, lags)[start:], y_tr[start:])
-    rows.append((f"ridge_lags{lags}", reg.predict(lagged_inputs(u_te, lags))))
+    ridge_pred = reg.predict(lagged_inputs(u_te, lags)).reshape(y_te.shape)  # D-0022
+    rows.append((f"ridge_lags{lags}", ridge_pred))
     return [
         {
             "task": task,
@@ -348,6 +349,23 @@ def run_part(part: str, config: dict) -> None:
                 log(f"{task} {name} seed{seed} lr={best_lr}: test={test} t={elapsed:.0f}s")
 
 
+def run_references(config: dict) -> None:
+    """Recompute only the non-trained reference baselines (cheap, deterministic)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / "results_references.json"
+    if path.exists():
+        path.unlink()
+    for task in config["static"]["tasks"]:
+        for row in static_reference_baselines(task, static_data(task, config["static"]), config):
+            append_result(path, row)
+            log(f"{task} {row['model']}: {row['test']}")
+    for task in config["sequence"]["tasks"]:
+        prepared = sequence_data(task, config["sequence"])
+        for row in sequence_reference_baselines(task, prepared, config):
+            append_result(path, row)
+            log(f"{task} {row['model']}: {row['test']}")
+
+
 PRIMARY = {
     "xor": ("accuracy", "max"),
     "friedman1": ("r2", "max"),
@@ -359,10 +377,15 @@ TRIVIAL = {"xor": "majority", "friedman1": "mean", "delay": "mean", "narma10": "
 
 def summarize(config: dict) -> dict:
     records = []
+    references = OUT / "results_references.json"
     for part in ("static", "sequence"):
         path = OUT / f"results_{part}.json"
         if path.exists():
-            records += json.loads(path.read_text())
+            rows = json.loads(path.read_text())
+            # Reference rows written by the training parts are superseded (D-0022).
+            records += [r for r in rows if not (references.exists() and r["kind"] == "reference")]
+    if references.exists():
+        records += json.loads(references.read_text())
     summary = {}
     for task, (metric, _) in PRIMARY.items():
         rows = {}
@@ -414,10 +437,15 @@ def summarize(config: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--part", choices=["static", "sequence", "summary"], required=True)
+    parser.add_argument(
+        "--part", choices=["static", "sequence", "references", "summary"], required=True
+    )
     parser.add_argument("--config", default=str(REPO / "configs" / "phase2_pilot.json"))
     args = parser.parse_args()
     config = json.loads(Path(args.config).read_text())
+    if args.part == "references":
+        run_references(config)
+        return
     if args.part == "summary":
         summary = summarize(config)
         write_manifest(OUT / "summary.json", summary=summary)
