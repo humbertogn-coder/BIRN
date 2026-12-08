@@ -1,0 +1,184 @@
+# Mathematics as implemented
+
+This document describes the equations that the code **currently implements** (Phase 1).
+The broader specification is `docs/PROJECT_MASTER.md` §4; anything listed there but not
+here is not implemented yet.
+
+## 1. Notation
+
+| Symbol | Shape | Meaning | Code |
+|---|---|---|---|
+| `N` | — | number of compartments | `CompartmentNetwork.n_compartments` |
+| `m` | — | number of species | `ReactionNetwork.n_species` |
+| `R` | — | number of reactions | `ReactionNetwork.n_reactions` |
+| `V_i` | `(N,)` | fixed volume of compartment `i`, `> 0` | `volumes` |
+| `n_i` | `(N, m)` | amounts (**ODE state**) | `Trajectory.amounts` |
+| `c_i = n_i / V_i` | `(N, m)` | concentrations | `Trajectory.concentrations` |
+| `ν^r`, `ν^p` | `(m, R)` | reactant orders, product coefficients (nonnegative integers) | `reactant_orders`, `product_coefficients` |
+| `S = ν^p − ν^r` | `(m, R)` | net stoichiometric matrix | `stoichiometric_matrix` |
+| `k_i` | `(R,)` or `(N, R)` | rate constants, `≥ 0` | `NetworkParameters.rate_constants` |
+| `g_e` | `(E, m)` | membrane / edge conductances, `≥ 0` (volume/time) | `passive_conductance`, `directed_conductance` |
+| `F_i` | `(N,)` | volumetric throughflow, `F_in = F_out = F_i ≥ 0` | `flow_rate` |
+| `c_in,i` | `(N, m)` | feed concentration | `feed_concentration` |
+
+All quantities may be dimensionless. Units, when physical, must be consistent:
+amount, volume, time; rates in amount/(volume·time).
+
+## 2. Compartment balance
+
+For every compartment `i`:
+
+```text
+dn_i/dt = V_i S r(c_i; k_i)                                   reaction
+        − Σ_{e=(i,j) ∈ P} g_e ⊙ (c_i − c_j) + Σ_{e=(j,i) ∈ P} g_e ⊙ (c_j − c_i)   passive exchange
+        − Σ_{e=(i→j) ∈ D} g_e ⊙ c_i         + Σ_{e=(j→i) ∈ D} g_e ⊙ c_j         directed transport
+        + F_i c_in,i − F_i c_i                                 throughflow
+```
+
+`⊙` is the elementwise product over species. `P` is the set of undirected membranes
+(each stored once as `(i, j)` with `i < j`), `D` the set of directed edges.
+
+* **Batch reactor:** `N = 1`, no edges, no throughflow.
+* **Constant-volume CSTR:** throughflow with equal inlet and outlet flow `F_i`, so `V_i`
+  is constant and `dc_i/dt = S r + (F_i/V_i)(c_in,i − c_i)`.
+* **Compartments with selective membranes:** species-specific `g_e,s`; setting
+  `g_e,s = 0` makes the membrane impermeable to species `s`.
+
+Transport carries solute only; it does not move volume. Convective volumetric flow between
+compartments (tanks in series with `F` leaving one tank and entering the next) is **not**
+implemented; it requires a volume balance and is planned with the PFR approximation.
+
+## 3. Kinetics
+
+Elementary mass action with fixed integer orders:
+
+```text
+r_l(c) = k_l Π_s c_s^{ν^r_{s,l}}
+```
+
+* Catalysts appear in `ν^r` and `ν^p` with equal coefficients: they enter the rate but have
+  zero net stoichiometry (e.g. `A + M_fast → P + M_fast`).
+* An empty reactant side is a zero-order source with constant rate `k_l`.
+* Powers use `lax.integer_pow` over the nonzero orders only: `∂r/∂c` is finite at `c = 0`
+  and slightly negative states (explicit-solver overshoot) give finite rates. **No clipping.**
+
+Positive parameterization (outside the balances): `k = k_floor + softplus(θ)`, inverse
+`θ = x + log(−expm1(−x))` with `x = k − k_floor`. In floating point the result is
+`≥ k_floor` (it saturates to `k_floor` for very negative `θ`).
+
+## 4. Invariants and accounting
+
+**Closed systems.** If `w ∈ ℝ^m` satisfies `wᵀS = 0` and there is no throughflow, then
+
+```text
+d/dt Σ_i wᵀ n_i = Σ_i V_i wᵀ S r_i + wᵀ(Σ_i transport_i) = 0,
+```
+
+because every transport flux is subtracted once and added once. `conservation_laws(S)`
+returns an orthonormal basis of `{w : wᵀS = 0}` (SVD-based; not necessarily nonnegative).
+Totals are evaluated in **amounts**, so unequal volumes are handled correctly.
+
+**Runge–Kutta property.** Every Runge–Kutta method preserves linear invariants of the
+vector field exactly in exact arithmetic, independently of step size. Therefore a small
+conservation residual verifies the **balance structure**, not the **accuracy** of the
+solution (Phase 1 measured a coarse-RK4 run with drift `8.9e-16` but a `4.2e-2` deviation
+from the accurate solution; see `docs/STATUS.md`).
+
+**Open systems.** `simulate(..., track_exchange=True)` augments the state with
+
+```text
+dξ_i/dt   = V_i r_i          (reaction extents, amount; analogue of kMC event counters)
+dIn_i/dt  = F_i c_in,i       (cumulative feed)
+dOut_i/dt = F_i c_i          (cumulative withdrawal)
+```
+
+so that the network-wide species balance closes exactly (linear invariant of the
+augmented system):
+
+```text
+Σ_i [n_i(t) − n_i(0)] = S Σ_i ξ_i(t) + Σ_i [In_i(t) − Out_i(t)].
+```
+
+`species_balance_residual` reports the maximum violation.
+
+## 5. Reference motifs
+
+| Motif | Reactions | Conserved |
+|---|---|---|
+| `first_order_decay` | `A → B` | `A + B` |
+| `bimolecular` | `A + B → P` | `A + P`, `B + P` |
+| `memory_motif` | `A ⇄ M_fast`, `A ⇄ M_slow`, `A + M_fast → P + M_fast`, `P → A` | `A + M_fast + M_slow + P` |
+| `memory_motif_linear` | same, with `A → P` replacing the catalytic step | same |
+
+## 6. Analytic references used in tests
+
+* `A → B`: `c_A = c_A0 e^{−kt}`; sensitivity `∂c_A(T)/∂k = −T c_A0 e^{−kT}`.
+* `A + B → P`, `d = b0 − a0 ≠ 0`: `a(t) = d a0 / (b0 e^{kdt} − a0)`; `d = 0`: `a = a0/(1 + k a0 t)`.
+* CSTR with `A → B`, `D = F/V`: `c_A = c_A,ss + (c_A0 − c_A,ss) e^{−(D+k)t}`,
+  `c_A,ss = D c_in / (D + k)`; total `c_A + c_B = c_in + (T0 − c_in) e^{−Dt}`
+  (B relaxes on the slower `1/D` time scale).
+* Passive exchange, two compartments: `Δ = c_1 − c_2 = Δ0 e^{−g(1/V_1 + 1/V_2)t}`,
+  `c_eq = (V_1 c_1 + V_2 c_2)/(V_1 + V_2)`, `c_1 = c_eq + V_2/(V_1+V_2) Δ`,
+  `c_2 = c_eq − V_1/(V_1+V_2) Δ`.
+* Directed transport `0 → 1`: `n_0 = n_0(0) e^{−gt/V_0}`, `n_1 = n_1(0) + n_0(0)(1 − e^{−gt/V_0})`.
+
+## 7. Integration and differentiation
+
+* `rk4`: classical RK4, `rk4_substeps` equal steps per output interval (`lax.scan` +
+  `fori_loop`), global error `O(h⁴)` (observed order 4.03–4.06 in the asymptotic range).
+* `tsit5`, `dopri5`: Diffrax explicit adaptive RK with PID step control; `kvaerno5`:
+  Diffrax implicit ESDIRK for stiff problems.
+* Gradients: reverse-mode autodiff through the solver (discretize-then-optimize; Diffrax
+  default `RecursiveCheckpointAdjoint`). Validated against analytic sensitivities, central
+  finite differences of the same discrete map, and fine-step references.
+* Failure: adaptive solves raise on failure by default (`throw=True`); with
+  `throw=False` the result has `success = False` and must be discarded by the caller.
+
+## 8. Trainable models (Phase 2)
+
+Implemented in `birn.network`. Both models use the balances of §2 unchanged; only how
+inputs enter and how outputs are read differ. `θ` are unconstrained trainable arrays,
+`σ₊ = softplus` (§3).
+
+**Parameters.** `k = σ₊(θ_k)` with shape `(N, R)` (per-compartment kinetics), conductances
+`g = σ₊(θ_g)`, encoder `E = σ₊(θ_E) ≥ 0` of shape `(n_inputs, N)`, bias `b = σ₊(θ_b) ≥ 0`
+of shape `(N,)`, readout `W ∈ ℝ^{(N·m) × n_out}`, `w₀ ∈ ℝ^{n_out}`. Sequence models add
+flows `F = σ₊(θ_F)`. Volumes are fixed to 1. Initial values: `k` log-uniform on
+`[0.1, 10]`, `g` log-uniform on `[0.1, 1]`, `E` uniform on `[0.2, 1]`, `b = 0.1`, residence
+times `V/F` log-uniform on `[1, 10]`, `W ~ N(0, 0.1²)`, `w₀ = 0`.
+
+**Static model** (closed batch network; input `x ∈ ℝ^{n_in}`, `x ≥ 0`):
+
+```text
+c_i,A(0) = b_i + Σ_j x_j E_ji ,   c_i,s(0) = 0 for s ≠ A
+c(T)     = solution of §2 at the horizon T (no throughflow)
+ŷ        = W ᵀ vec(c(T)) + w₀
+```
+
+**Sequence model** (CSTR network; input sequence `u_0 … u_{L−1}`, `u_n ≥ 0`, each held
+constant over an interval of duration `Δ`):
+
+```text
+c_in,i,A(t) = b_i + Σ_j u_n,j E_ji      for t ∈ [nΔ, (n+1)Δ),  c_in,i,s = 0 for s ≠ A
+n((n+1)Δ)   = Integrate(f, n(nΔ), Δ)    (state carried across intervals, n(0) = 0)
+ŷ_n         = W ᵀ vec(c((n+1)Δ)) + w₀
+```
+
+`ŷ_n` depends only on `u_0 … u_n` (causal; tested). Because the state starts at zero, the
+first steps of every sequence or training window are a transient and are excluded from
+losses and metrics (washout).
+
+**Properties and caveats.**
+
+* With the linear-only motif every balance is linear, so `c(T)` is **affine in `x`** (and
+  the sequence model is a linear time-invariant filter of `u`); any nonlinearity therefore
+  comes from the kinetics. Tested to relative 1e-10.
+* With the memory motif the map is nonlinear, but **weakly so at small concentrations**:
+  at initialization the relative deviation from affinity was only 2.7e-4–5.9e-4. Mass-action
+  networks are close to linear when the bilinear term `k A M_fast` is small compared with the
+  first-order terms, so learning nonlinear functions requires larger concentrations, which
+  makes the system stiffer (see D-0020).
+* The readout is linear and shared across BIRN variants, so it cannot by itself supply the
+  nonlinearity being tested.
+* Training integrates with adaptive Tsit5 (`rtol 1e-6`, `atol 1e-8`); a failed solve turns
+  the output into NaN, which the training loop records as a failed run.

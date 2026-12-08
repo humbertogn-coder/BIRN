@@ -1,0 +1,33 @@
+# Exact environment in which the Phase 1 test suite and example passed.
+# Linux x86_64 cloud VM, CPU only, Python 3.13.18, 2026-12-08 (commit a73a0b7).
+# Reference record, not an install target: on Windows use environment.yml + pip install -e ".[dev]".
+Pygments==2.21.0
+absl-py==2.5.1
+contourpy==1.4.0
+cycler==0.12.1
+diffrax==0.7.2
+equinox==0.13.8
+fonttools==4.69.1
+iniconfig==2.3.1
+jax==0.12.1
+jaxlib==0.12.1
+jaxtyping==0.3.11
+kiwisolver==1.5.1
+lineax==0.1.1
+matplotlib==3.11.2
+ml_dtypes==0.7.0
+numpy==2.5.5
+opt_einsum==3.4.0
+optax==0.2.9
+optimistix==0.1.0
+packaging==26.4
+pillow==13.0.0
+pluggy==1.7.0
+pyparsing==3.3.3
+pytest==9.2.0
+python-dateutil==4.0.0
+ruff==0.17.6
+scipy==1.18.1
+typing_extensions==4.16.0
+tzdata==2026.6
+wadler_lindig==0.1.8
