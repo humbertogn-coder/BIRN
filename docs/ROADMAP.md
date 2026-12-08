@@ -42,13 +42,16 @@ results in `docs/STATUS.md`); pending confirmation on a fresh Windows install.
 
 ## Phase 2 — Trainable fixed networks
 
-- [ ] Input encoding (nonnegative, signed split channels), readout, `ReactorNetwork` API
-- [ ] Training loop (Optax), configs, seeds, run manifests
-- [ ] Static nonlinear tasks (XOR, nonlinear regression) and a memory task (delay/NARMA-10)
-- [ ] Baselines: persistence, MLP, GRU
+- [x] Input encoding (nonnegative initial/feed concentrations, signed split helper), linear readout
+- [x] Training loop (Optax AdamW, clipping, validation selection, failure flag), configs, seeds, manifests
+- [x] Static nonlinear tasks (XOR checkerboard, Friedman #1) and temporal tasks (delay-3, NARMA-10)
+- [x] Baselines: trivial, logistic/ridge, ridge on lags, MLP, GRU (parameter-matched and larger)
+- [x] Frozen pilot `phase2-pilot-v1` run and documented (`docs/STATUS.md`)
+- [ ] Estimator-style `ReactorNetwork` API (`fit`/`predict`/`forecast`) — deferred (D-0024)
 
-**Gate:** held-out performance beats a trivial baseline on one nonlinear and one temporal
-task, or the failure is documented and debugged.
+**Gate:** held-out performance exceeds a trivial baseline on at least one nonlinear and one
+temporal task. **Status (2026-12-08): passed** on all four tasks; BIRN remains well below
+MLP/GRU and below lag regression on temporal tasks.
 
 ## Phase 3 — Topology and matched-budget comparison
 

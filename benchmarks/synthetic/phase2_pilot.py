@@ -435,6 +435,109 @@ def summarize(config: dict) -> dict:
     return summary
 
 
+FAMILY_COLORS = {
+    "birn": "#257de0",
+    "birn_linear": "#f47230",
+    "neural": "#00b894",
+    "reference": "#666666",
+}
+LABELS = {
+    "birn": "BIRN",
+    "birn_linear": "BIRN-Linear",
+    "mlp": "MLP-16",
+    "gru4": "GRU-4",
+    "gru16": "GRU-16",
+    "majority": "majority class",
+    "logistic": "logistic regr.",
+    "mean": "mean predictor",
+    "ridge": "ridge",
+    "ridge_lags10": "ridge, 10 lags",
+    "input_persistence": "input persistence",
+    "previous_target_uses_past_labels": "previous target*",
+}
+
+
+def make_figure(path: Path) -> None:
+    """Per-task test metric: one dot per seed, bar = mean (references: single value)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    records = []
+    for name in ("results_static.json", "results_sequence.json", "results_references.json"):
+        if (OUT / name).exists():
+            records += json.loads((OUT / name).read_text())
+    has_refs = (OUT / "results_references.json").exists()
+    titles = {
+        "xor": "XOR checkerboard — accuracy (higher is better)",
+        "friedman1": "Friedman #1 — R² (higher is better)",
+        "delay": "Delay-3 — NRMSE (lower is better)",
+        "narma10": "NARMA-10 — NRMSE (lower is better)",
+    }
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7.5), dpi=150)
+    for ax, (task, (metric, _)) in zip(axes.ravel(), PRIMARY.items(), strict=True):
+        rows = [r for r in records if r["task"] == task and r["kind"] in ("final", "reference")]
+        if has_refs:
+            rows = [
+                r
+                for r in rows
+                if r["kind"] == "final"
+                or r in json.loads((OUT / "results_references.json").read_text())
+            ]
+        models = []
+        for r in rows:
+            if r["model"] not in models:
+                models.append(r["model"])
+        order = sorted(models, key=lambda m: (m in MOTIFS, m not in ("mlp", "gru4", "gru16"), m))
+        for y, model in enumerate(order):
+            values = [r["test"][metric] for r in rows if r["model"] == model]
+            family = (
+                model
+                if model in MOTIFS
+                else ("neural" if model in ("mlp", "gru4", "gru16") else "reference")
+            )
+            color = FAMILY_COLORS[family]
+            ax.barh(y, np.mean(values), color=color, alpha=0.25, height=0.6)
+            ax.plot(values, [y] * len(values), "o", color=color, ms=6)
+        ax.set_yticks(range(len(order)), [LABELS.get(m, m) for m in order], fontsize=8)
+        ax.set_title(titles[task], loc="left", fontsize=9, color="#191919")
+        ax.grid(True, axis="x", color="#e6e6e6")
+        ax.set_axisbelow(True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.tick_params(colors="#666666", labelsize=8)
+    handles = [
+        plt.Line2D([], [], marker="o", ls="", color=c, label=lab)
+        for lab, c in (
+            ("BIRN (memory motif)", FAMILY_COLORS["birn"]),
+            ("BIRN-Linear (ablation)", FAMILY_COLORS["birn_linear"]),
+            ("neural baselines", FAMILY_COLORS["neural"]),
+            ("reference baselines", FAMILY_COLORS["reference"]),
+        )
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=8)
+    fig.suptitle(
+        "phase2-pilot-v1: test metrics (dots = seeds, bars = mean)",
+        x=0.01,
+        ha="left",
+        fontsize=11,
+        color="#191919",
+    )
+    fig.text(
+        0.99,
+        0.975,
+        "* uses past target values (extra information)",
+        ha="right",
+        va="top",
+        fontsize=7,
+        color="#666666",
+    )
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -449,6 +552,7 @@ def main() -> None:
     if args.part == "summary":
         summary = summarize(config)
         write_manifest(OUT / "summary.json", summary=summary)
+        make_figure(OUT / "phase2_pilot_results.png")
         log(json.dumps(summary["gate"]))
         return
     metadata = run_metadata(REPO)

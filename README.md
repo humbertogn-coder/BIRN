@@ -7,16 +7,22 @@ measured.
 
 ## Status
 
-Phase 1 minimum engine (2026-12-08). Implemented and tested on CPU/float64:
+Phase 2 pilot (2026-12-08). Implemented and tested on CPU/float64:
 
 - reaction networks with integer stoichiometry, catalysts and conservation laws
 - elementary mass-action kinetics with positive parameterization
 - batch reactors, constant-volume CSTRs and networks of compartments with passive
   (membrane) and directed transport, unequal volumes, open-system accounting
 - fixed-step RK4 and Diffrax adaptive solvers, differentiable end to end with `jax.grad`
+- trainable static and sequence reactor models, training loop, synthetic tasks and
+  baselines (`birn.network`, `birn.training`, `birn.tasks`, `birn.baselines`)
 
-Not implemented yet: training API, input encoding/readout, learning tasks, baselines,
-battery data. See `docs/ROADMAP.md`.
+First pilot results (`docs/STATUS.md`): BIRN learns XOR (0.825 accuracy; its linear-motif
+ablation stays at chance) and beats trivial baselines on temporal tasks, but is clearly
+weaker and 20–50× slower to train than small MLP/GRU baselines at this scale.
+
+Not implemented yet: estimator-style API, topology studies, battery data. See
+`docs/ROADMAP.md`.
 
 ## Example
 

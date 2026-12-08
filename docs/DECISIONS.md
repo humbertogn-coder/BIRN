@@ -183,3 +183,62 @@ the predeclared tolerances were **not** loosened.
 3. CSTR steady-state check at `t = 30`: species B relaxes with rate `F/V = 0.25`, so the
    residual transient `e^{-7.5} = 5.5e-4` was exactly the observed gap (the analytic
    transient itself matched). Horizon extended to `t = 150`.
+
+---
+
+## D-0020 — Adaptive integration for training (2026-12-08, active)
+
+**Decision.** `StaticReactorModel` and `SequenceReactorModel` integrate with Tsit5
+(`rtol 1e-6`, `atol 1e-8`, `max_steps 4096`, `throw=False`); a failed solve yields NaN
+outputs, which `birn.training.fit` records as a failure and stops on.
+
+**Evidence.** In a validation-only calibration run (XOR, lr 0.03), fixed-step RK4
+(`dt = 0.125`) produced a NaN loss at step 352. Rate constants stayed below ~10, but the
+learned encoder raised the initial dose of `A` from 1.6 to 6.8, so the effective rate of the
+catalytic step `k₄ A M_fast` reached ~56 and `dt·λ ≈ 7` exceeded the RK4 stability limit
+(~2.8). With the same parameters Tsit5 gave finite results; RK4 already differed from it by
+1.9e-2 before diverging.
+
+**Consequences.** Training is slower: static ~44 ms/step vs ~15 ms with RK4; sequence
+~80 ms/step (window 80, batch 8) vs ~50 ms with RK4 (window 150, batch 16). Fixed-step RK4
+remains for transparent tests only. Bounded parameterizations that guarantee explicit
+stability are a possible alternative, not implemented.
+
+## D-0021 — Phase 2 model design (2026-12-08, active)
+
+**Decision.** Inputs set the initial (static) or feed (sequence) concentration of species
+`A` through a nonnegative linear encoder plus nonnegative bias; other species start at zero
+and are not fed. Linear readout over all concentrations. No trainable initial state; volumes
+fixed at 1; sequence flows trainable. Equations in `docs/MATHEMATICS.md` §8.
+
+**Rationale.** Master spec §4.4: nonnegative encoding, weak shared readout so that the
+reactor core's contribution is visible, linear-motif ablation with identical parameter count.
+
+## D-0022 — Broadcasting bug in reference baselines (2026-12-08, closed)
+
+**Problem.** scikit-learn `Ridge.predict` returned `(n,)` predictions that broadcast against
+`(n, 1)` targets inside the metrics, yielding meaningless values (ridge on 10 lags: NRMSE
+1.41 on the delay task, which it solves exactly). Detected from that implausible value
+during the `phase2-pilot-v1` run, before any BIRN test result was seen.
+
+**Fix.** All metrics now raise on shape mismatch (regression test added); reference
+predictions are reshaped; `--part references` recomputed only the non-trained baselines
+(commit `4f0e11d`). Trained-model metrics were unaffected: their outputs already had shape
+`(n, 1)`. The experiment definition did not change.
+
+## D-0023 — Baselines from existing libraries (2026-12-08, active)
+
+**Decision.** Linear references use scikit-learn (`LogisticRegression`, `Ridge`); MLP and GRU
+use Equinox modules, split into array pytrees so they share `birn.training.fit` with the
+reactor models. They live in `birn.baselines` (tested) rather than `benchmarks/baselines/`.
+`equinox` becomes a direct dependency; `scikit-learn` a dev dependency, imported lazily by
+`birn.tasks.friedman1`.
+
+## D-0024 — Estimator API deferred (2026-12-08, active)
+
+**Decision.** The scikit-learn-like `ReactorNetwork` wrapper (master spec §8) is deferred;
+Phase 2 delivers the functional core (`StaticReactorModel`, `SequenceReactorModel`, `fit`).
+
+**Rationale.** The pilot showed that design choices that would be frozen into a public API
+(solver, encoding, concentration scale, topology) are still open scientific questions.
+Wrapping them now would create churn. Revisit after Phase 3.

@@ -1,96 +1,96 @@
 # Status
 
-_Last updated: 2026-12-08 — Phase 0 scaffold and Phase 1 minimum engine._
+_Last updated: 2026-12-08 — Phase 2 pilot (`phase2-pilot-v1`) completed._
 
 ## Summary
 
 | Phase | State |
 |---|---|
-| 0 — Setup and prior art | Partially complete: repository, packaging, docs, CI file. **Open:** GitHub remote, literature verification, public data audit, Windows install check. |
-| 1 — Mathematical core | Minimum engine implemented and verified on CPU/float64 (74 tests pass). **Open:** tanks-in-series convection, additional kinetics, fresh Windows install. |
-| 2+ | Not started. No training on real tasks, no baselines, no battery data. |
+| 0 — Setup and prior art | Partially complete: repository, packaging, docs, CI file, local clone with GitHub remote configured. **Open:** first push (Carlos), literature verification, public data audit, Windows install check. |
+| 1 — Mathematical core | Implemented and verified on Linux (Python 3.12/3.13). **Open:** tanks-in-series convection, additional kinetics, Windows check. |
+| 2 — Trainable fixed networks | Static and sequence reactor models, training loop, baselines, frozen pilot run. **Gate passed** (low bar: beat trivial baselines). BIRN is clearly weaker than MLP/GRU and than linear lag regression on temporal tasks. **Open:** estimator-style API. |
+| 3+ | Not started. |
 
-No claim is made that BIRN learns, beats any baseline, predicts coulombic efficiency, or is
-novel. Phase 1 only shows that the balances, solvers and gradients are numerically correct
-on reference problems.
+No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
 
-## Environment inspected (2026-12-08)
+## Environment
 
 | Item | Finding |
 |---|---|
 | Agent workspace | Linux cloud VM, 2 CPU cores, 7.8 GiB RAM, no GPU, Python 3.13.18 |
-| Carlos's computer | Windows x64 (device `humbertogn`); Anaconda present; no folder connected to the session |
-| GitHub | Not linked to the session; `gh` not authenticated; no remote configured |
-| JAX stack | jax/jaxlib 0.12.1, diffrax 0.7.2, equinox 0.13.8, optax 0.2.9 (`requirements-verified.txt`) |
-| Python constraint | JAX 0.12.1 requires Python >= 3.12; Windows CPU wheel exists for cp312 (D-0003) |
+| Carlos's computer | Windows x64; repository at `C:\Users\humbe\OneDrive\Documents\Claude\BIRN` with `origin = https://github.com/humbertogn-coder/BIRN.git` (empty remote, no push yet; visibility unverified — possibly public) |
+| GitHub | Not linked to the agent session; pushes are done by Carlos |
+| JAX stack | jax/jaxlib 0.12.1, diffrax 0.7.2, equinox 0.13.8, optax 0.2.9; scikit-learn 1.9.1 (dev) |
+| Python constraint | JAX 0.12.1 requires Python >= 3.12 (D-0003) |
 | Web access | Not available — literature and dataset checks deferred (D-0007) |
 
-## Phase 1 — what exists
+## Phase 1 — mathematical core (unchanged since 2026-12-08)
 
-`stoichiometry`, `kinetics` (mass action), `transport` (passive + directed), `topology`,
-`reactors` (batch, constant-volume CSTR, multi-compartment, accounting counters),
-`solvers` (RK4, Tsit5, Dopri5, Kvaerno5), `motifs`, `provenance`. Equations:
-`docs/MATHEMATICS.md`.
+All Phase 1 checks pass (analytic errors 1e-11–1e-16, RK4 order → 4, moiety drift
+≤ 1.8e-15, open-system balance 1.4e-15, autodiff vs FD 4.9e-8). Full table and negative
+results: see Git history of this file at commit `22d9482` and `docs/MATHEMATICS.md` §1–7.
+Key caveat retained: **conservation is not accuracy** (any Runge–Kutta method conserves
+linear invariants at any step size).
 
-## Phase 1 — measured results
+## Phase 2 — pilot results (`phase2-pilot-v1`)
 
-Source: `python examples/phase1_reference_checks.py` at commit `a73a0b7` (clean tree),
-float64, CPU, 2026-12-08T20:32Z. Outputs in `artifacts/phase1/` (not in Git;
-regenerate with the command). Test suite: **74 passed** in ~39 s.
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; config `configs/phase2_pilot.json`, frozen in commit
+`01b179e` before any test evaluation. Training runs at `01b179e`; reference baselines
+recomputed at `4f0e11d` after a bug fix (D-0022). Outputs: `artifacts/phase2/`
+(`summary.json`, per-run `results_*.json` with histories, `phase2_pilot_results.png`).
+0 failed runs out of 70 trained models (40 BIRN; learning-rate grid included). Test metrics, mean ± SD over 3 seeds:
 
-**Fresh-install check (2026-12-08):** clone of the Git bundle at `7c62aad`, new Python
-3.12.16 virtual environment, `pip install -e ".[dev]"` → ruff clean, 74 passed, example
-reproduced; all metrics in `metrics.json` identical to the Python 3.13 run except
-wall-clock timings.
+| Task (metric) | BIRN | BIRN-Linear | Neural baseline | Linear reference | Trivial |
+|---|---|---|---|---|---|
+| XOR (accuracy ↑) | **0.825 ± 0.001** | 0.498 ± 0.006 | MLP-16 0.985 ± 0.001 | logistic 0.557 | majority 0.494 |
+| Friedman #1 (R² ↑) | 0.722 ± 0.021 | 0.713 ± 0.001 | MLP-16 0.932 ± 0.005 | ridge 0.710 | mean −0.007 |
+| Delay-3 (NRMSE ↓) | 0.575 ± 0.016 | 0.664 ± 0.012 | GRU-4 0.039 ± 0.001; GRU-16 0.011 ± 0.001 | ridge 10 lags 0.003 | mean 1.000 |
+| NARMA-10 (NRMSE ↓) | 0.684 ± 0.015 | 0.700 ± 0.005 | GRU-4 0.566 ± 0.010; GRU-16 0.331 ± 0.026 | ridge 10 lags 0.599 | mean 1.003 |
 
-Predeclared tolerances (`tests/tolerances.py`): analytic `atol 1e-7, rtol 1e-5`;
-invariants `1e-8` (`1e-12` for the round-off test); gradients `rtol 1e-6, atol 1e-9`.
+Parameters: BIRN/BIRN-Linear 69 (XOR), 101 (Friedman), 65 (sequence); MLP-16 65/193;
+GRU-4 81; GRU-16 897. Mean training time per run: BIRN 67–163 s, MLP/GRU 3–4 s
+(~20–50× cheaper). Solver check (same parameters, Tsit5 rtol 1e-9): max output difference
+3.1e-5 (static) and 2.7e-6 (sequence); no metric changed in the reported digits.
 
-| Check | Setting | Result |
-|---|---|---|
-| `A -> B` vs analytic, max abs error | Tsit5, rtol 1e-10 | 7.9e-12 (116 steps) |
-| | Dopri5, rtol 1e-10 | 1.2e-11 (121 steps) |
-| | Kvaerno5, rtol 1e-10 | 5.4e-9 (105 steps) — see D-0015 |
-| | RK4, 200 substeps / 0.1 time units | 8.9e-16 |
-| RK4 observed order | h = 0.5 … 0.0156, `k = 1.5` | 4.46, 4.23, 4.11, 4.06, 4.03 (→ 4) |
-| `A + B -> P` (`a0 ≠ b0`) | Tsit5 | max error 6.0e-11; moiety drift 4.4e-16 |
-| CSTR `A -> B` transient | Tsit5 | max error A 7.0e-11, B 8.2e-11; steady state reproduced |
-| Two compartments, `V = 1, 3`, passive | Tsit5 | max error 1.9e-11; total-amount drift 1.8e-15 |
-| Memory motif, 4-compartment ring + directed chain, `V = 1, 2, 0.5, 1.5` | Tsit5 | total-moiety drift 6.7e-16; min concentration (t > 0) 2.7e-4 |
-| Same, coarse RK4 (dt = 0.1) | RK4 | drift 8.9e-16 **but** max deviation from Tsit5 4.2e-2 |
-| Open 2-compartment motif with feed | Tsit5 + counters | species-balance residual 1.4e-15 |
-| Autodiff vs central FD (h = 1e-6), 16 raw parameters | RK4, 50 substeps | max rel. error 4.9e-8 |
-| Adaptive vs fine-step gradient | Tsit5 vs RK4 400 | max rel. error 1.2e-9 |
-| Analytic sensitivity `∂c_A/∂raw_k` | Tsit5 | passes `rtol 1e-6` (test) |
-| Recovery of `k = 0.7` from noiseless data | Adam, 500 steps | rel. error < 1e-3 (test) |
+**Gate (pre-registered):** passed — BIRN beats the trivial baseline on all four tasks.
 
-Timing (after JIT compilation, single `A -> B` solve, 41 outputs): Tsit5 0.085 ms,
-Dopri5 0.092 ms, Kvaerno5 1.6 ms, RK4 (8000 steps) 0.25 ms. Compilation 0.15–1.4 s.
-Timings are from a shared 2-core VM and are indicative only.
+### Interpretation (pilot scale; 3 seeds; short budgets)
 
-## Negative results and limitations found
+- **H1, weak form — supported at toy scale.** The kinetics supply learnable nonlinearity:
+  on XOR the linear-motif ablation stays at chance (0.498) while BIRN reaches 0.825 with the
+  same parameter count, encoder and readout.
+- **But the nonlinearity is weak.** On Friedman #1, BIRN (0.722) ≈ BIRN-Linear (0.713) ≈
+  ridge (0.710); the MLP reaches 0.932. Consistent with the near-linear behaviour of
+  mass-action networks at small concentrations (`docs/MATHEMATICS.md` §8).
+- **Temporal tasks: BIRN learns, but poorly.** It beats the mean predictor, and the
+  nonlinear motif helps on Delay-3 (0.575 vs 0.664), but a ridge on 10 input lags solves
+  Delay-3 exactly (0.003) and beats BIRN on NARMA-10 (0.599 vs 0.684); a parameter-matched
+  GRU-4 is far better on both. A chain of 4 CSTRs has smooth, fading memory kernels and
+  represents a sharp delay poorly.
+- **Optimization was not finished.** Best validation steps for BIRN were often near the end
+  of the budget (e.g. XOR 1050–1250 of 1500), so these are budget-limited results, not
+  capacity limits. Equal budgets were applied to all models.
+- **Cost.** Adaptive integration makes BIRN training ~20–50× slower than MLP/GRU here.
 
-- **Conservation is not accuracy.** Any Runge–Kutta method preserves linear invariants
-  exactly, so a tiny drift does not validate the solution. A coarse RK4 run conserved to
-  8.9e-16 while deviating by 4.2e-2. Accuracy must be checked against references or
-  tolerance sweeps.
-- **Kvaerno5** was ~700x less accurate than the explicit methods at the same `rtol` on the
-  non-stiff reference and ~19x slower per solve. Not needed so far.
-- **`positive(raw, floor)`** saturates to exactly `floor` in floating point for very
-  negative raw values; gradients there vanish (softplus slope ~ 0). Relevant for Phase 2
-  initialization.
-- Three tests failed on the first run because of test-construction/documentation errors;
-  corrected without loosening tolerances (D-0019).
-- Not yet tested: float32 behaviour, stiff kinetics, long horizons, large networks
-  (N > 4), Windows native install (Linux only so far, Python 3.12 and 3.13).
+### Negative results and limitations found in Phase 2
+
+- Fixed-step RK4 diverged during training because learned doses made the system stiff
+  (NaN at step 352 in calibration); training now uses adaptive Tsit5 (D-0020).
+- At initialization the nonlinear motif is nearly affine (relative deviation 2.7e-4–5.9e-4).
+- A broadcasting bug made the first reference-baseline numbers wrong; found from an
+  implausible value, fixed with shape-checked metrics (D-0022).
+- Pilot limitations: one topology per setting, N = 4, small LR grid, three seeds, budgets
+  set from validation-only calibration for wall-time reasons.
 
 ## Open items (next steps, in order)
 
-1. Carlos: create the private GitHub repository `BIRN`, import the bundle, push; CI then
-   runs for the first time.
-2. Carlos: fresh install on Windows/Anaconda (`python=3.12`) and run tests + example.
-3. Phase 0 completion (needs web access): verify `docs/LITERATURE.md`, prior-art search,
-   audit OSF 5DQWG (licence, fields, cycle accounting) without committing data.
-4. Phase 2 design note: input encoding `u(t)` (piecewise-constant feed or source terms),
-   readout, batching/masks, `ReactorNetwork` API; then XOR / nonlinear regression and a
-   delay task with persistence/MLP/GRU baselines.
+1. Carlos: make the GitHub repository private (or approve a sanitized master spec), push
+   `main`, `feat/reactor-core`, `feat/trainable-networks`; open PRs; first CI run.
+2. Carlos: Windows/Anaconda install (`python=3.12`) and test run.
+3. With web access: verify `docs/LITERATURE.md`, prior-art search, audit OSF 5DQWG.
+4. Phase 3 candidates (matched budgets, new experiment IDs): longer training; concentration
+   scale / encoder initialization ablation; N = 1, 4, 8, 16 with matched states; passive +
+   directed topologies; monolithic CRN control; Neural ODE baseline.
+5. Recommended early go/no-go before Phase 4: synthetic data from a known SEI/inactive-Li
+   reaction mechanism (or authorized kMC); test whether BIRN-Physics beats a GRU with few
+   trajectories and under extrapolation, where it should have a structural advantage.

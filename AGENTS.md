@@ -56,7 +56,14 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 python -m ruff check .
 python examples/phase1_reference_checks.py   # writes artifacts/phase1/
+python benchmarks/synthetic/phase2_pilot.py --part static     # ~30 min on 1 CPU core
+python benchmarks/synthetic/phase2_pilot.py --part sequence   # ~60 min on 1 CPU core
+python benchmarks/synthetic/phase2_pilot.py --part references
+python benchmarks/synthetic/phase2_pilot.py --part summary    # gate + figure
 ```
+
+Experiments: never change a frozen config after seeing test results; create a new
+experiment ID instead (`docs/BENCHMARK_PROTOCOL.md`).
 
 ## Map
 
@@ -68,5 +75,11 @@ python examples/phase1_reference_checks.py   # writes artifacts/phase1/
 - `src/birn/solvers.py` — fixed-step RK4 and Diffrax adaptive solvers
 - `src/birn/motifs.py` — reference reaction motifs (incl. the four-species memory motif)
 - `src/birn/provenance.py` — run metadata for manifests
+- `src/birn/network.py` — trainable StaticReactorModel / SequenceReactorModel (Phase 2)
+- `src/birn/training.py` — AdamW loop, validation selection, failure flag
+- `src/birn/metrics.py`, `encoding.py`, `readout.py` — metrics (shape-checked), input encodings, linear readout
+- `src/birn/tasks.py` — synthetic task generators (XOR, Friedman #1, delay, NARMA-10)
+- `src/birn/baselines.py` — Equinox MLP/GRU, lagged inputs (linear baselines use scikit-learn)
+- `configs/`, `benchmarks/` — frozen experiment configs and scripts (`docs/BENCHMARK_PROTOCOL.md`)
 - `tests/tolerances.py` — predeclared numerical tolerances
 - `docs/MATHEMATICS.md` — the equations actually implemented, with sign conventions

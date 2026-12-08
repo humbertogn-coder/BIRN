@@ -133,3 +133,52 @@ augmented system):
   finite differences of the same discrete map, and fine-step references.
 * Failure: adaptive solves raise on failure by default (`throw=True`); with
   `throw=False` the result has `success = False` and must be discarded by the caller.
+
+## 8. Trainable models (Phase 2)
+
+Implemented in `birn.network`. Both models use the balances of §2 unchanged; only how
+inputs enter and how outputs are read differ. `θ` are unconstrained trainable arrays,
+`σ₊ = softplus` (§3).
+
+**Parameters.** `k = σ₊(θ_k)` with shape `(N, R)` (per-compartment kinetics), conductances
+`g = σ₊(θ_g)`, encoder `E = σ₊(θ_E) ≥ 0` of shape `(n_inputs, N)`, bias `b = σ₊(θ_b) ≥ 0`
+of shape `(N,)`, readout `W ∈ ℝ^{(N·m) × n_out}`, `w₀ ∈ ℝ^{n_out}`. Sequence models add
+flows `F = σ₊(θ_F)`. Volumes are fixed to 1. Initial values: `k` log-uniform on
+`[0.1, 10]`, `g` log-uniform on `[0.1, 1]`, `E` uniform on `[0.2, 1]`, `b = 0.1`, residence
+times `V/F` log-uniform on `[1, 10]`, `W ~ N(0, 0.1²)`, `w₀ = 0`.
+
+**Static model** (closed batch network; input `x ∈ ℝ^{n_in}`, `x ≥ 0`):
+
+```text
+c_i,A(0) = b_i + Σ_j x_j E_ji ,   c_i,s(0) = 0 for s ≠ A
+c(T)     = solution of §2 at the horizon T (no throughflow)
+ŷ        = W ᵀ vec(c(T)) + w₀
+```
+
+**Sequence model** (CSTR network; input sequence `u_0 … u_{L−1}`, `u_n ≥ 0`, each held
+constant over an interval of duration `Δ`):
+
+```text
+c_in,i,A(t) = b_i + Σ_j u_n,j E_ji      for t ∈ [nΔ, (n+1)Δ),  c_in,i,s = 0 for s ≠ A
+n((n+1)Δ)   = Integrate(f, n(nΔ), Δ)    (state carried across intervals, n(0) = 0)
+ŷ_n         = W ᵀ vec(c((n+1)Δ)) + w₀
+```
+
+`ŷ_n` depends only on `u_0 … u_n` (causal; tested). Because the state starts at zero, the
+first steps of every sequence or training window are a transient and are excluded from
+losses and metrics (washout).
+
+**Properties and caveats.**
+
+* With the linear-only motif every balance is linear, so `c(T)` is **affine in `x`** (and
+  the sequence model is a linear time-invariant filter of `u`); any nonlinearity therefore
+  comes from the kinetics. Tested to relative 1e-10.
+* With the memory motif the map is nonlinear, but **weakly so at small concentrations**:
+  at initialization the relative deviation from affinity was only 2.7e-4–5.9e-4. Mass-action
+  networks are close to linear when the bilinear term `k A M_fast` is small compared with the
+  first-order terms, so learning nonlinear functions requires larger concentrations, which
+  makes the system stiffer (see D-0020).
+* The readout is linear and shared across BIRN variants, so it cannot by itself supply the
+  nonlinearity being tested.
+* Training integrates with adaptive Tsit5 (`rtol 1e-6`, `atol 1e-8`); a failed solve turns
+  the output into NaN, which the training loop records as a failed run.
