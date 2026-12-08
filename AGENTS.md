@@ -55,4 +55,18 @@ specification; this file is the short operational summary. Then read `docs/STATU
 python -m pip install -e ".[dev]"
 python -m pytest -q
 python -m ruff check .
+python examples/phase1_reference_checks.py   # writes artifacts/phase1/
 ```
+
+## Map
+
+- `src/birn/stoichiometry.py` — reaction networks, stoichiometric matrix, conservation laws
+- `src/birn/kinetics.py` — mass-action rates, positive parameterizations
+- `src/birn/transport.py` — passive and directed inter-compartment fluxes
+- `src/birn/topology.py` — edge-list builders (none, chain, ring, star, complete)
+- `src/birn/reactors.py` — compartment network balances, simulation, diagnostics
+- `src/birn/solvers.py` — fixed-step RK4 and Diffrax adaptive solvers
+- `src/birn/motifs.py` — reference reaction motifs (incl. the four-species memory motif)
+- `src/birn/provenance.py` — run metadata for manifests
+- `tests/tolerances.py` — predeclared numerical tolerances
+- `docs/MATHEMATICS.md` — the equations actually implemented, with sign conventions
