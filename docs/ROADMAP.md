@@ -14,7 +14,7 @@ its acceptance gate passes with recorded evidence in `docs/STATUS.md`. Legend:
       LTC/CfC, NEAT/pruning) with query log
 - [ ] Public data inventory: Stanford/Sakuu Li-metal (OSF 5DQWG) licence, schema, CE fields
 - [ ] Private GitHub repository `BIRN` created under Carlos's account; first push
-- [ ] Clean CPU install confirmed on Carlos's Windows/Anaconda machine
+- [x] Clean CPU install confirmed on Carlos's Windows/Anaconda machine (2026-12-08)
 
 **Gate:** confirmed workspace/remote, clean CPU environment, verified references and public
 data provenance; no unauthorized publication.
@@ -32,13 +32,13 @@ data provenance; no unauthorized publication.
 - [x] Reproducible example with run manifest
 - [ ] Unequal-volume *flow* between tanks (tanks-in-series convection) — deferred
 - [ ] Additional kinetics (Michaelis–Menten, Hill, inhibition, Arrhenius) with tests
-- [ ] Fresh install + tests + example on Carlos's Windows machine (Python 3.12)
+- [x] Fresh install + tests + example on Carlos's Windows machine (Python 3.12; 61/63 metrics bit-identical to Linux)
 
 **Gate:** analytic errors and conservation within predeclared tolerances; FD gradients
 agree; no unexplained negative states; tests and example pass on a fresh install.
 
-**Gate status (2026-12-08):** met on Linux (fresh clone, Python 3.12 and 3.13; 74 tests;
-results in `docs/STATUS.md`); pending confirmation on a fresh Windows install.
+**Gate status (2026-12-08):** met on Linux (fresh clone, Python 3.12 and 3.13) and on native
+Windows 11 (Python 3.12); results in `docs/STATUS.md`.
 
 ## Phase 2 — Trainable fixed networks
 

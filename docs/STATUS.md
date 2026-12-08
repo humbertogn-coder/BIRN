@@ -7,7 +7,7 @@ _Last updated: 2026-12-08 — Phase 2 pilot (`phase2-pilot-v1`) completed._
 | Phase | State |
 |---|---|
 | 0 — Setup and prior art | Partially complete: repository, packaging, docs, CI file, local clone with GitHub remote configured. **Open:** first push (Carlos), literature verification, public data audit, Windows install check. |
-| 1 — Mathematical core | Implemented and verified on Linux (Python 3.12/3.13). **Open:** tanks-in-series convection, additional kinetics, Windows check. |
+| 1 — Mathematical core | Implemented and verified on Linux (Python 3.12/3.13) and native Windows 11 (Python 3.12). **Open:** tanks-in-series convection, additional kinetics. |
 | 2 — Trainable fixed networks | Static and sequence reactor models, training loop, baselines, frozen pilot run. **Gate passed** (low bar: beat trivial baselines). BIRN is clearly weaker than MLP/GRU and than linear lag regression on temporal tasks. **Open:** estimator-style API. |
 | 3+ | Not started. |
 
@@ -31,6 +31,11 @@ All Phase 1 checks pass (analytic errors 1e-11–1e-16, RK4 order → 4, moiety 
 results: see Git history of this file at commit `22d9482` and `docs/MATHEMATICS.md` §1–7.
 Key caveat retained: **conservation is not accuracy** (any Runge–Kutta method conserves
 linear invariants at any step size).
+
+**Windows check (2026-12-08, Carlos's machine):** Windows 11 (10.0.26200), Python 3.12.16,
+jax/jaxlib 0.12.1 CPU, clean tree at `22d9482`; pytest recorded 74 tests with no failures;
+`examples/phase1_reference_checks.py` reproduced 61 of 63 metrics bit-for-bit versus Linux,
+the other two (Tsit5 `A -> B` max errors, 7.887e-12) differ in the last bit (1.1e-16).
 
 ## Phase 2 — pilot results (`phase2-pilot-v1`)
 
@@ -86,7 +91,7 @@ GRU-4 81; GRU-16 897. Mean training time per run: BIRN 67–163 s, MLP/GRU 3–4
 
 1. Carlos: make the GitHub repository private (or approve a sanitized master spec), push
    `main`, `feat/reactor-core`, `feat/trainable-networks`; open PRs; first CI run.
-2. Carlos: Windows/Anaconda install (`python=3.12`) and test run.
+2. Carlos: on `feat/trainable-networks`, `pip install -e ".[dev]"` (adds scikit-learn) and `pytest -q` (95 tests).
 3. With web access: verify `docs/LITERATURE.md`, prior-art search, audit OSF 5DQWG.
 4. Phase 3 candidates (matched budgets, new experiment IDs): longer training; concentration
    scale / encoder initialization ablation; N = 1, 4, 8, 16 with matched states; passive +
