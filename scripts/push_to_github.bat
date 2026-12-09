@@ -11,7 +11,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 set "REPO=humbertogn-coder/BIRN"
 set "EXPECTED_URL=https://github.com/%REPO%.git"
-set "BRANCHES=main feat/reactor-core feat/trainable-networks feat/phase3-comparisons feat/quickfix-readout-inputs feat/fair-comparison feat/physics-gonogo feat/sakuu-forecast"
+set "BRANCHES=main feat/reactor-core feat/trainable-networks feat/phase3-comparisons feat/quickfix-readout-inputs feat/fair-comparison feat/physics-gonogo feat/sakuu-forecast explore/reactor-zoo"
 set "MODE=%~1"
 
 cd /d "%~dp0.." || exit /b 1
@@ -97,7 +97,7 @@ echo.
 if defined DRY (
     echo Check finished: nothing was pushed.
 ) else (
-    echo Done. Open a pull request from feat/sakuu-forecast into main:
-    echo https://github.com/%REPO%/compare/main...feat/sakuu-forecast?expand=1
+    echo Done. Open a pull request from explore/reactor-zoo into main:
+    echo https://github.com/%REPO%/compare/main...explore/reactor-zoo?expand=1
 )
 endlocal

@@ -84,6 +84,7 @@ experiment ID instead (`docs/BENCHMARK_PROTOCOL.md`).
 - `configs/`, `benchmarks/` — frozen experiment configs and scripts (`docs/BENCHMARK_PROTOCOL.md`)
 - `src/birn/physics.py`, `synthetic_li_metal.py` — BIRN-Physics Li-metal mechanism (draft) and independent synthetic generator
 - `benchmarks/batteries/` — dataset audit (`sakuu_audit.py`) and the draft go/no-go script; `docs/DATA_AUDIT_SAKUU.md`
+- `docs/EXPLORATION.md`, `benchmarks/synthetic/explore_reactor_zoo.py` — exploratory reactor-family screening and idea map (not confirmatory)
 - `scripts/push_to_github.bat` — Carlos's push helper (refuses to push while the GitHub repo is public)
 - `tests/tolerances.py` — predeclared numerical tolerances
 - `docs/MATHEMATICS.md` — the equations actually implemented, with sign conventions

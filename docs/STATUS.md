@@ -14,6 +14,7 @@ _Last updated: 2026-12-09 — first real-data benchmark (`phase4b-sakuu-forecast
 | 3c — Fair re-comparison | All models trained with variable projection. BIRN ≈ Neural ODE and slightly better than MLP-16 on Friedman #1 (task at its noise ceiling); on NARMA-10 BIRN beats the parameter-matched GRU-4 but GRU-16 is >10× better (0.036 vs 0.42). The 3b advantage over baselines was mostly the training procedure. |
 | 4 — Real-data benchmark | Data audited (`docs/DATA_AUDIT_SAKUU.md`); target changed with approval (D-0031); `phase4b-sakuu-forecast-v1` run on 23 cells. **BIRN-Physics is not distinguishable from the best baseline in any of the 8 settings and never better**; no model anticipates the capacity knee of an unseen design; nothing beats persistence for smoothed inefficiency. |
 | 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
+| Exploration | `docs/EXPLORATION.md`: screening of reactor families as reservoirs — a tanks-in-series (PFR-like) delay line is the best chemical reservoir tested (delay-3 NRMSE 0.007 vs 0.32 for the CSTR chain and 0.11 for an echo state network); nonlinear chemistries did not help on NARMA-10. Exploratory only. |
 | 5+ | Not started. |
 
 No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
