@@ -69,7 +69,8 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 
 - [x] Variable-projection training (closed-form readout) — large improvement (D-0029)
 - [x] Inputs into all species — no clear effect once training is fixed
-- [ ] Fair re-comparison: closed-form readout for MLP, GRU and Neural ODE baselines too
+- [x] Fair re-comparison `phase3c-fair-v1`: closed-form readout for every model — BIRN ≈ Neural ODE,
+      > MLP-16 (Friedman, at noise ceiling); > GRU-4 but ≪ GRU-16 (NARMA-10)
 
 ## Phase 4 — Coulombic-efficiency benchmark
 

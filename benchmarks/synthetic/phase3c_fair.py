@@ -310,17 +310,30 @@ def make_figure(summary, path: Path) -> None:
         labels = sorted(stats, key=lambda m: stats[m]["mean"], reverse=(direction == "max"))
         for y, m in enumerate(labels):
             c = next(v for k, v in colors.items() if m.startswith(k))
-            ax.barh(
-                y,
-                stats[m]["mean"],
-                xerr=stats[m]["sd"],
-                color=c,
-                alpha=0.85,
-                height=0.6,
-                error_kw={"elinewidth": 1, "ecolor": "#191919"},
-            )
+            if part == "static":  # truncated axis: points, not bars (bars must start at 0)
+                ax.errorbar(
+                    stats[m]["mean"],
+                    y,
+                    xerr=stats[m]["sd"],
+                    fmt="o",
+                    color=c,
+                    ms=7,
+                    ecolor="#191919",
+                    elinewidth=1,
+                    capsize=3,
+                )
+            else:
+                ax.barh(
+                    y,
+                    stats[m]["mean"],
+                    xerr=stats[m]["sd"],
+                    color=c,
+                    alpha=0.85,
+                    height=0.6,
+                    error_kw={"elinewidth": 1, "ecolor": "#191919"},
+                )
             ax.text(
-                stats[m]["mean"],
+                stats[m]["mean"] + stats[m]["sd"],
                 y,
                 f"  {stats[m]['mean']:.3f} ({stats[m]['n_params']} p)",
                 va="center",
@@ -337,7 +350,9 @@ def make_figure(summary, path: Path) -> None:
         ax.tick_params(colors="#666666", labelsize=7)
         lo = min(stats[m]["mean"] for m in stats)
         if part == "static":
-            ax.set_xlim(max(0.0, lo - 0.1), 1.0)
+            ax.set_xlim(max(0.0, lo - 0.02), 0.975)
+            ax.axvline(0.958, color="#666666", ls="--", lw=1)
+            ax.text(0.958, len(labels) - 0.55, " noise ceiling ≈ 0.96", fontsize=7, color="#666666")
     handles = [
         plt.Rectangle((0, 0), 1, 1, color=c, label=lab)
         for lab, c in (

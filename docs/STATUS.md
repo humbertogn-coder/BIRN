@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-09 — Phase 3b quick fixes (`phase3b-quickfix-v1`) completed._
+_Last updated: 2026-12-09 — Phase 3c fair re-comparison (`phase3c-fair-v1`) completed._
 
 ## Summary
 
@@ -11,6 +11,7 @@ _Last updated: 2026-12-09 — Phase 3b quick fixes (`phase3b-quickfix-v1`) compl
 | 2 — Trainable fixed networks | Static and sequence reactor models, training loop, baselines, frozen pilot run. **Gate passed** (low bar: beat trivial baselines). BIRN is clearly weaker than MLP/GRU and than linear lag regression on temporal tasks. **Open:** estimator-style API. |
 | 3 — Topology and comparison | Matched-budget comparison, long-budget check and fixed-kinetics screening completed (`phase3-comparison-v1`). **Gate (reporting) met.** H2 not supported in this setting; coupling between compartments did not help and sometimes hurt. |
 | 3b — Quick fixes | Variable-projection training (closed-form readout) transformed BIRN: Friedman R² 0.72 → 0.95, NARMA-10 NRMSE 0.68 → 0.50 (N = 4) and 0.42 (N = 8). Feeding inputs to all species added nothing. **Caveat:** baselines were not given the same closed-form readout. |
+| 3c — Fair re-comparison | All models trained with variable projection. BIRN ≈ Neural ODE and slightly better than MLP-16 on Friedman #1 (task at its noise ceiling); on NARMA-10 BIRN beats the parameter-matched GRU-4 but GRU-16 is >10× better (0.036 vs 0.42). The 3b advantage over baselines was mostly the training procedure. |
 | 4+ | Not started. |
 
 No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
@@ -221,15 +222,56 @@ Readouts should keep a minimum α in future protocols.
   equivalent closed-form last layer) to every gradient-trained baseline.
 - **Cost.** Variable-projection BIRN takes 75–250 s per run versus 2–3 s for MLP/GRU.
 
+## Phase 3c — fair re-comparison (`phase3c-fair-v1`)
+
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; frozen at `27d7177`. Every model trained with
+variable projection and evaluated with the same closed-form readout (minimum λ = 1e-5·n).
+Outputs: `artifacts/phase3c/`. 0 failed runs; solver check: metric change ≤ 2.7e-6, output
+change ≤ 6.3e-4 (the minimum penalty removed the Phase 3b sensitivity). Test metrics, mean
+± SD over 3 seeds; parameters include the readout:
+
+| Model | Params | Friedman R² ↑ | Params | NARMA-10 NRMSE ↓ | Train time (F / N) |
+|---|---|---|---|---|---|
+| BIRN N = 4 | 101 | **0.952 ± 0.002** | 65 | 0.519 ± 0.027 | 138 / 119 s |
+| BIRN N = 8, all-species inputs | 465 | **0.953 ± 0.001** | 181 | 0.422 ± 0.007 | 267 / 218 s |
+| MLP-16 | 193 | 0.943 ± 0.003 | — | — | 4 s |
+| Neural ODE-16 | 737 | 0.950 ± 0.004 | 577 | 0.620 ± 0.409 (0.50 / 0.28 / 1.08) | 39 / 119 s |
+| GRU-4 | — | — | 81 | 0.551 ± 0.002 | 6 s |
+| GRU-16 | — | — | 897 | **0.036 ± 0.001** | 7 s |
+
+For reference, with Adam-trained readouts (Phase 3): MLP-16 0.932, Neural ODE 0.923 / 0.556,
+GRU-4 0.566, GRU-16 0.331, BIRN N4 0.722 / 0.684.
+
+**Verdicts** (difference of means vs sum of SDs): Friedman #1 — both BIRN variants clearly
+better than MLP-16 (+0.009 to +0.010), not distinguishable from the Neural ODE. NARMA-10 —
+both BIRN variants clearly better than GRU-4 (+0.032, +0.129), clearly worse than GRU-16
+(−0.48, −0.39), not distinguishable from the Neural ODE (which was unstable across seeds).
+
+### Interpretation
+
+- **Variable projection helps every model, not only BIRN.** GRU-16 improved from 0.331 to
+  0.036 and the Neural ODE on Friedman from 0.923 to 0.950. The Phase 3b statement "BIRN
+  beats MLP/Neural ODE" was mostly a training-procedure asymmetry; it is withdrawn.
+- **Friedman #1 no longer discriminates.** All models are within 0.01 of each other and of
+  the noise ceiling (≈ 0.96). BIRN reaches it with the fewest parameters (101), which is a
+  modest, task-specific parameter-efficiency observation, not evidence of a general advantage.
+- **On the temporal task BIRN is competitive only at very small size.** It beats a
+  parameter-matched GRU (65 vs 81 parameters), but a 16-unit GRU is more than 10× more
+  accurate and 30× cheaper to train. Whether BIRN keeps up when *parameter-matched at larger
+  sizes* (≈ 180–900 parameters) was not tested.
+- **Conclusion for BIRN-General.** With equal training, BIRN is a valid but not a superior
+  generic learner on these tasks, at a 20–40× higher training cost. Its case must rest on
+  properties generic networks lack — conservation, positivity, interpretable reaction states,
+  mechanistic priors — i.e. on BIRN-Physics, as anticipated in the initial assessment.
+
 ## Open items (next steps, in order)
 
 1. Carlos: make the GitHub repository private (or approve a sanitized master spec), push
    `main`, `feat/reactor-core`, `feat/trainable-networks`; open PRs; first CI run.
 2. Carlos: on `feat/trainable-networks`, `pip install -e ".[dev]"` (adds scikit-learn) and `pytest -q` (95 tests).
 3. With web access: verify `docs/LITERATURE.md`, prior-art search, audit OSF 5DQWG.
-4. Fair re-comparison (new experiment ID): variable projection for every gradient-trained
-   model (MLP, GRU-4/16, Neural ODE, BIRN), a minimum ridge α, matched budgets; optionally
-   longer budgets. Only then can BIRN-General be ranked against neural baselines.
+4. Optional, if BIRN-General is pursued: parameter-matched scaling study (BIRN N = 8/16/32
+   vs GRU of equal parameter count) on NARMA-10 and a harder memory task.
 5. Recommended go/no-go before the CE benchmark: synthetic data from a known
    SEI/inactive-Li reaction mechanism (or authorized kMC); test whether BIRN-Physics beats a
    GRU with few trajectories and under extrapolation, where it should have a structural

@@ -7,7 +7,7 @@ measured.
 
 ## Status
 
-Phase 3b completed (2026-12-09). Implemented and tested on CPU/float64:
+Phase 3c completed (2026-12-09). Implemented and tested on CPU/float64:
 
 - reaction networks with integer stoichiometry, catalysts and conservation laws
 - elementary mass-action kinetics with positive parameterization
@@ -17,13 +17,15 @@ Phase 3b completed (2026-12-09). Implemented and tested on CPU/float64:
 - trainable static and sequence reactor models, training loop, synthetic tasks and
   baselines (`birn.network`, `birn.training`, `birn.tasks`, `birn.baselines`)
 
-Results so far (`docs/STATUS.md`): with standard gradient training BIRN was weak (Phase 2–3).
-Training the kinetics by gradient while solving the linear readout in closed form
-(variable projection, Phase 3b) raised Friedman #1 R² from 0.72 to 0.95 and lowered
-NARMA-10 NRMSE from 0.68 to 0.50 (0.42 with 8 compartments). A fair comparison with neural
-baselines trained the same way is still pending.
+Results so far (`docs/STATUS.md`): with standard gradient training BIRN was weak
+(Phases 2–3). Training the kinetics by gradient while solving the linear readout in closed
+form (variable projection) fixed most of that, but the same procedure improves neural
+baselines too. Under identical training (Phase 3c), BIRN matches a Neural ODE and slightly
+beats a small MLP on Friedman #1 (all near the noise ceiling), beats a parameter-matched
+GRU-4 on NARMA-10, and is more than 10× less accurate than a GRU-16 there. BIRN is a valid
+but not superior generic learner; its case rests on physical structure (BIRN-Physics).
 
-Not implemented yet: estimator-style API, fair re-comparison with baselines, battery data. See
+Not implemented yet: estimator-style API, BIRN-Physics, battery data. See
 `docs/ROADMAP.md`.
 
 ## Example
