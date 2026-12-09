@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-09 — public Li-metal dataset audited; BIRN-Physics go/no-go drafted (not run)._
+_Last updated: 2026-12-09 — first real-data benchmark (`phase4b-sakuu-forecast-v1`) completed._
 
 ## Summary
 
@@ -12,7 +12,7 @@ _Last updated: 2026-12-09 — public Li-metal dataset audited; BIRN-Physics go/n
 | 3 — Topology and comparison | Matched-budget comparison, long-budget check and fixed-kinetics screening completed (`phase3-comparison-v1`). **Gate (reporting) met.** H2 not supported in this setting; coupling between compartments did not help and sometimes hurt. |
 | 3b — Quick fixes | Variable-projection training (closed-form readout) transformed BIRN: Friedman R² 0.72 → 0.95, NARMA-10 NRMSE 0.68 → 0.50 (N = 4) and 0.42 (N = 8). Feeding inputs to all species added nothing. **Caveat:** baselines were not given the same closed-form readout. |
 | 3c — Fair re-comparison | All models trained with variable projection. BIRN ≈ Neural ODE and slightly better than MLP-16 on Friedman #1 (task at its noise ceiling); on NARMA-10 BIRN beats the parameter-matched GRU-4 but GRU-16 is >10× better (0.036 vs 0.42). The 3b advantage over baselines was mostly the training procedure. |
-| 4 — CE benchmark | **Data audit done** (`docs/DATA_AUDIT_SAKUU.md`): per-cycle CE in the public dataset is noise-dominated (≈ 24 h periodic fluctuation, noise ≈ 2.5× the inefficiency); target definition must change (D-0031, awaiting approval). Licence not verified. No model has been trained on real data. |
+| 4 — Real-data benchmark | Data audited (`docs/DATA_AUDIT_SAKUU.md`); target changed with approval (D-0031); `phase4b-sakuu-forecast-v1` run on 23 cells. **BIRN-Physics is not distinguishable from the best baseline in any of the 8 settings and never better**; no model anticipates the capacity knee of an unseen design; nothing beats persistence for smoothed inefficiency. |
 | 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
 | 5+ | Not started. |
 
@@ -272,6 +272,68 @@ See `docs/DATA_AUDIT_SAKUU.md`. Key numbers: 23 cells / 4 groups / 11 029 cycles
 3.7 mAh, 0.31 Ah and 0.91 Ah; per-cycle CE robust SD 0.16–0.64 pp vs median inefficiency
 ≈ 0.15 pp; dominant fluctuation period 22–24 h (or its harmonic) in all cells; 20-cycle
 cumulative CE noise ≈ 0.05 pp; summary and time-series files agree exactly.
+
+## Phase 4b — real-data forecasting (`phase4b-sakuu-forecast-v1`)
+
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; frozen at `5d201b3` before any held-out evaluation;
+hyperparameters fixed a priori. 23 cells, no attrition; 27 folds, 0 failed; BIRN solver check
+≤ 1.4e-4 % retention. Outputs: `artifacts/phase4b/`. Macro RMSE over held-out cells
+[95 % cell-bootstrap interval]; forecast to cycle 450.
+
+**Capacity retention (% of initial capacity):**
+
+| Model | Cell out, K = 50 | Cell out, K = 100 | Group out, K = 50 | Group out, K = 100 |
+|---|---|---|---|---|
+| BIRN-Physics | 4.82 [3.34, 6.50] | 5.09 [2.79, 8.50] | 6.30 [4.68, 8.01] | 6.22 [4.18, 9.49] |
+| GRU | **3.35** [2.52, 4.24] | **2.88** [2.16, 3.57] | 7.39 [5.74, 9.00] | 7.38 [5.75, 9.06] |
+| ridge | 6.12 [4.17, 9.00] | 3.88 [2.55, 5.73] | 15.65 [9.94, 24.64] | 8.85 [7.06, 11.22] |
+| training mean | 4.81 [3.93, 5.67] | 4.27 [3.52, 5.00] | **6.07** [4.95, 7.14] | **5.33** [4.46, 6.25] |
+| linear extrapolation | 8.05 [6.24, 10.10] | 5.67 [4.45, 6.90] | 8.05 | 5.67 |
+| persistence | 7.58 [6.20, 8.97] | 7.24 [5.71, 8.78] | 7.58 | 7.24 |
+| BIRN − best baseline | +1.47 [−0.09, +3.25] | +2.21 [−0.04, +5.68] | +0.23 [−1.32, +1.91] | +0.89 [−1.37, +4.38] |
+
+**Smoothed inefficiency (percentage points; measured noise floor ≈ 0.05):**
+
+| Model | Cell out, K = 50 | Cell out, K = 100 | Group out, K = 50 | Group out, K = 100 |
+|---|---|---|---|---|
+| persistence | **0.121** | **0.128** | **0.121** | **0.128** |
+| BIRN-Physics (derived) | 0.124 | 0.147 | 0.128 | 0.150 |
+| training mean | 0.132 | 0.142 | 0.152 | 0.161 |
+| ridge | 0.145 | 0.142 | 0.190 | 0.184 |
+| GRU | 0.148 | 0.164 | 0.246 | 0.250 |
+| linear extrapolation | 0.491 | 0.234 | 0.491 | 0.234 |
+| BIRN − persistence | +0.003 [−0.008, +0.014] | +0.019 [−0.004, +0.052] | +0.007 [−0.007, +0.021] | +0.022 [−0.004, +0.058] |
+
+Verdict in all eight settings: **not distinguishable** (the interval of the paired difference
+includes zero; point estimates favour the baseline every time).
+
+### Interpretation
+
+- **BIRN-Physics did not help on real data.** Within a design the GRU is the best retention
+  model (2.9–3.3 %), and BIRN-Physics is close to significantly worse at both K. For an
+  unseen design the simple training-mean curve is best and BIRN-Physics is comparable.
+  BIRN-Physics is good where fade is smooth (G1: 0.9–1.9 % vs 1.1–1.2 % for the GRU; G3 cell
+  out: 3.2–3.8 % vs 4.2–5.4 %) and poor for G2 and G4 (5–10 % vs 2.7–3.6 %), whose curves
+  the mechanism with three latent effects cannot follow.
+- **Nobody forecasts the knee of an unseen design** (`phase4b_sakuu_forecast.png`, panel c):
+  errors of 5–8 % of capacity, comparable to persistence. With 4 designs and no design
+  metadata, the knee timing is not learnable from 50–100 early capacity values.
+- **Smoothed inefficiency is not forecastable beyond "it stays where it is".** Persistence is
+  the best model everywhere at ≈ 0.12–0.13 pp, about 2.5× the noise floor; the residual is
+  the end-of-life rise, which no model anticipates.
+- **Cost.** BIRN-Physics trains in ≈ 10 s per fold (7 global parameters); the GRU dominated
+  the 2 min per fold. Here physics structure is cheap; it is just not more accurate.
+- **What this does and does not say.** It is a negative result for *this* mechanism
+  (phenomenological fade kinetics without voltage, impedance, temperature or design inputs)
+  on *this* dataset (capacity only, 4 designs). It does not test mechanistic models informed
+  by richer observables (voltage curves, rest voltages, kMC-derived states).
+
+### Limitations
+
+Hyperparameters were not tuned for any model; GRU with two seeds; 4 design groups;
+bootstrap intervals treat cells as independent although group mates are near-replicates;
+G2_Cell3 (anomalous cycles) and the right-censored G3 cells were kept; evaluation stops at
+cycle 450, before the knee of several cells.
 
 ## Open items (next steps, in order)
 

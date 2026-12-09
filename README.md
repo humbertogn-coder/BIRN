@@ -25,6 +25,10 @@ beats a small MLP on Friedman #1 (all near the noise ceiling), beats a parameter
 GRU-4 on NARMA-10, and is more than 10× less accurate than a GRU-16 there. BIRN is a valid
 but not superior generic learner; its case rests on physical structure (BIRN-Physics).
 
+First real-data benchmark (23 public lithium-metal cells): a mechanism-structured
+BIRN-Physics fade model was not distinguishable from the best simple or neural baseline in
+any setting; no model anticipated the capacity knee of an unseen cell design.
+
 Not implemented yet: estimator-style API, BIRN-Physics, battery data. See
 `docs/ROADMAP.md`.
 
