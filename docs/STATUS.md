@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-09 — Phase 3c fair re-comparison (`phase3c-fair-v1`) completed._
+_Last updated: 2026-12-09 — public Li-metal dataset audited; BIRN-Physics go/no-go drafted (not run)._
 
 ## Summary
 
@@ -12,7 +12,9 @@ _Last updated: 2026-12-09 — Phase 3c fair re-comparison (`phase3c-fair-v1`) co
 | 3 — Topology and comparison | Matched-budget comparison, long-budget check and fixed-kinetics screening completed (`phase3-comparison-v1`). **Gate (reporting) met.** H2 not supported in this setting; coupling between compartments did not help and sometimes hurt. |
 | 3b — Quick fixes | Variable-projection training (closed-form readout) transformed BIRN: Friedman R² 0.72 → 0.95, NARMA-10 NRMSE 0.68 → 0.50 (N = 4) and 0.42 (N = 8). Feeding inputs to all species added nothing. **Caveat:** baselines were not given the same closed-form readout. |
 | 3c — Fair re-comparison | All models trained with variable projection. BIRN ≈ Neural ODE and slightly better than MLP-16 on Friedman #1 (task at its noise ceiling); on NARMA-10 BIRN beats the parameter-matched GRU-4 but GRU-16 is >10× better (0.036 vs 0.42). The 3b advantage over baselines was mostly the training procedure. |
-| 4+ | Not started. |
+| 4 — CE benchmark | **Data audit done** (`docs/DATA_AUDIT_SAKUU.md`): per-cycle CE in the public dataset is noise-dominated (≈ 24 h periodic fluctuation, noise ≈ 2.5× the inefficiency); target definition must change (D-0031, awaiting approval). Licence not verified. No model has been trained on real data. |
+| 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
+| 5+ | Not started. |
 
 No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
 
@@ -264,7 +266,18 @@ both BIRN variants clearly better than GRU-4 (+0.032, +0.129), clearly worse tha
   properties generic networks lack — conservation, positivity, interpretable reaction states,
   mechanistic priors — i.e. on BIRN-Physics, as anticipated in the initial assessment.
 
+## Phase 4 — public data audit (2026-12-09)
+
+See `docs/DATA_AUDIT_SAKUU.md`. Key numbers: 23 cells / 4 groups / 11 029 cycles; capacities
+3.7 mAh, 0.31 Ah and 0.91 Ah; per-cycle CE robust SD 0.16–0.64 pp vs median inefficiency
+≈ 0.15 pp; dominant fluctuation period 22–24 h (or its harmonic) in all cells; 20-cycle
+cumulative CE noise ≈ 0.05 pp; summary and time-series files agree exactly.
+
 ## Open items (next steps, in order)
+
+0. **Carlos:** (a) read the licence on the OSF page / data article and record it in the
+   manifest; (b) approve or change the proposed target (D-0031); (c) decide whether the
+   synthetic go/no-go (D-0032) should be finished with a revised mechanism.
 
 1. Carlos: make the GitHub repository private (or approve a sanitized master spec), push
    `main`, `feat/reactor-core`, `feat/trainable-networks`; open PRs; first CI run.

@@ -21,12 +21,14 @@ from birn.network import TRAINING_SOLVER
 from birn.solvers import SolverConfig, solve
 
 __all__ = [
+    "GRUForecaster",
     "GRURegressor",
     "MLPFeatures",
     "NeuralODESequence",
     "NeuralODEStatic",
     "lagged_inputs",
     "make_gru",
+    "make_gru_forecaster",
     "make_mlp",
     "make_mlp_features",
     "make_neural_ode_sequence",
@@ -223,3 +225,50 @@ def make_neural_ode_sequence(
     solver = TRAINING_SOLVER if solver is None else solver
     module = NeuralODESequence(n_inputs, n_outputs, state, width, interval, solver, key=key)
     return split_module(module, method=method)
+
+
+# ---------------------------------------------------------------------------- forecasting GRU
+class GRUForecaster(eqx.Module):
+    """Autoregressive GRU for forecasting a scalar series from its first ``K`` values.
+
+    At step ``n`` the cell receives ``[previous value, observed flag, controls]`` where the
+    previous value is the observation for ``n <= K`` and the model's own prediction
+    afterwards (free rollout); the output is the prediction for step ``n``. The first
+    "previous value" is zero with flag 0.
+    """
+
+    cell: eqx.nn.GRUCell
+    readout: eqx.nn.Linear
+
+    def __init__(self, n_controls: int, hidden: int, *, key: jax.Array):
+        k_cell, k_out = jax.random.split(key)
+        self.cell = eqx.nn.GRUCell(2 + n_controls, hidden, key=k_cell)
+        self.readout = eqx.nn.Linear(hidden, 1, key=k_out)
+
+    def __call__(self, observed: jax.Array, controls: jax.Array, n_steps: int) -> jax.Array:
+        """``observed``: ``(K,)`` values; ``controls``: ``(n_controls,)`` held constant.
+        Returns predictions for steps ``1..n_steps`` (``(n_steps,)``)."""
+        n_observed = observed.shape[0]
+        padded = jnp.concatenate([observed, jnp.zeros(n_steps - n_observed, observed.dtype)])
+        zero = jnp.zeros((), observed.dtype)
+
+        def body(carry, inputs):
+            h, previous_prediction = carry
+            index, previous_observation = inputs
+            use_observation = (index >= 1) & (index <= n_observed)
+            previous = jnp.where(use_observation, previous_observation, previous_prediction)
+            flag = jnp.where(use_observation, 1.0, 0.0)
+            previous = jnp.where(index == 0, zero, previous)
+            h = self.cell(jnp.concatenate([jnp.stack([previous, flag]), controls]), h)
+            prediction = self.readout(h)[0]
+            return (h, prediction), prediction
+
+        shifted = jnp.concatenate([jnp.zeros(1, observed.dtype), padded[:-1]])
+        h0 = jnp.zeros(self.cell.hidden_size, dtype=observed.dtype)
+        _, predictions = jax.lax.scan(body, (h0, zero), (jnp.arange(n_steps), shifted))
+        return predictions
+
+
+def make_gru_forecaster(key: jax.Array, n_controls: int, hidden: int):
+    """``apply(params, observed, controls, n_steps) -> (n_steps,)``."""
+    return split_module(GRUForecaster(n_controls, hidden, key=key))

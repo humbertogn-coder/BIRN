@@ -82,6 +82,8 @@ experiment ID instead (`docs/BENCHMARK_PROTOCOL.md`).
 - `src/birn/baselines.py` — Equinox MLP/GRU/Neural ODE, lagged inputs (linear baselines use scikit-learn)
 - `src/birn/equivalence.py` — equal-volume compartments as an equivalent monolithic network
 - `configs/`, `benchmarks/` — frozen experiment configs and scripts (`docs/BENCHMARK_PROTOCOL.md`)
+- `src/birn/physics.py`, `synthetic_li_metal.py` — BIRN-Physics Li-metal mechanism (draft) and independent synthetic generator
+- `benchmarks/batteries/` — dataset audit (`sakuu_audit.py`) and the draft go/no-go script; `docs/DATA_AUDIT_SAKUU.md`
 - `scripts/push_to_github.bat` — Carlos's push helper (refuses to push while the GitHub repo is public)
 - `tests/tolerances.py` — predeclared numerical tolerances
 - `docs/MATHEMATICS.md` — the equations actually implemented, with sign conventions

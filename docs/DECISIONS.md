@@ -311,3 +311,36 @@ step rises because validation refits the readout on the full training split.
 takes a `method` argument. Existing `__call__` methods are unchanged, so Phase 2–3 results
 remain reproducible. Needed for `phase3c-fair-v1`, where every model uses the closed-form
 readout (D-0029).
+
+## D-0031 — Sakuu dataset audit and CE target (2026-12-09, open — needs the project lead)
+
+**Facts** (`docs/DATA_AUDIT_SAKUU.md`): 23 cells, 4 groups, 11 029 cycles; per-cycle CE has a
+robust SD of 0.16–0.64 pp against a median inefficiency of ≈ 0.15 pp, with a ≈ 24 h periodic
+fluctuation and 17–61 % of cycles above 100 %; a 20-cycle cumulative CE reduces the noise to
+≈ 0.05 pp; absolute CE offsets of ≈ 0.1 pp exist; licence not verified; no design metadata
+or temperature in the archive.
+
+**Proposed decision (not yet taken).** Use a smoothed target (20-cycle cumulative
+inefficiency) and/or capacity fade with knee onset instead of raw per-cycle CE; group-held-out
+evaluation; no redistribution until the licence is confirmed. The master spec's task
+definition (§6.1, K = 10/20/50 → H = 10/25/50 on per-cycle CE) is not meaningful on this
+dataset as written. Changing the scientific target requires Carlos's approval (§1.1).
+
+## D-0032 — BIRN-Physics go/no-go on synthetic cells: draft only (2026-12-09, open)
+
+**State.** Implemented and tested: independent non-mass-action generator
+(`birn.synthetic_li_metal`), mass-action mechanism with named species and per-cell latent
+effects (`birn.physics.LiMetalCycleModel`), autoregressive GRU forecaster, experiment script
+and draft config (`phase4a`). The experiment was **not frozen and not run**.
+
+**Calibration observation** (separate calibration-only cells, seeds 71000–79002, 8 training
+cells; not the experiment's data): BIRN-Physics validation RMSE 3.9 pp vs GRU 0.83 pp;
+on the calibration test cells 2.8 vs 1.2 pp in distribution and 12.0 vs 11.4 pp at the unseen
+current. The first mechanism is therefore mis-specified for this generator (no SEI-thickness
+limitation, linear instead of super-linear current dependence, two latent effects only).
+
+**Consequences.** Paused in favour of the real-data audit requested by the project lead.
+Before freezing: revise the mechanism using training/validation data only (e.g. inhibition
+kinetics `k/(1 + K_i S)`, a second-order current step), or accept a negative result with the
+simple mechanism. Any revision must be documented here to avoid tuning the model to the
+generator.

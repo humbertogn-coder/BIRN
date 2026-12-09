@@ -74,7 +74,11 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 
 ## Phase 4 — Coulombic-efficiency benchmark
 
-- [ ] Public Li-metal data pipeline, grouped splits, leakage tests, CE baselines, BIRN-General
+- [x] Public Li-metal data obtained (manual download), manifest with checksums, audit script and report
+- [ ] Licence verified and recorded (needs the OSF page)
+- [ ] Target definition approved (smoothed inefficiency / capacity fade + knee; D-0031)
+- [ ] Grouped splits, leakage tests, baselines, BIRN models on real data
+- [~] 4a: BIRN-Physics go/no-go on synthetic cells — drafted, not run (D-0032)
 
 ## Phase 5 — Scientific extensions
 
