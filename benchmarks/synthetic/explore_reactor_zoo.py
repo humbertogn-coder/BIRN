@@ -15,6 +15,9 @@ Families (32 states each; input u_n is held constant over each unit interval):
   brusselator       8 CSTRs x Brusselator (A, B, X, Y); the input modulates the feed of B
   exothermic        16 non-isothermal CSTRs (concentration, temperature), Arrhenius kinetics
   mixed             16 inert tanks in series + 4 parallel memory-motif CSTRs
+  pfr_mixer         POST HOC (added after the first screening): 14 inert tanks in series +
+                    6 mixer CSTRs (A, B, P) in which the fresh feed (A) reacts with a
+                    delayed side stream tapped from the line (B): A + B -> P
   esn               32-unit tanh echo state network (reference reservoir, not chemical)
   lags              the last 32 inputs (ideal tapped delay line; linear reference)
 
@@ -76,6 +79,7 @@ FAMILIES = (
     "brusselator",
     "exothermic",
     "mixed",
+    "pfr_mixer",
     "esn",
     "lags",
 )
@@ -124,6 +128,39 @@ def tanks_in_series(key, n_tanks: int, reactive: bool, recycle: float, tau_range
         return dc
 
     return field, jnp.zeros((n_tanks, n_species)), args
+
+
+# ---------------------------------------------------------------------------- delay line + mixers
+def pfr_mixer(key, n_line: int = 14, n_mixers: int = 6):
+    """Inert delay line whose side streams react with the fresh feed in small CSTRs.
+
+    Mixer m is fed with fresh A (concentration set by the current input) and with B at the
+    concentration of line tank ``tap[m]``; ``A + B -> P`` (mass action) makes ``P`` roughly
+    proportional to the product of the current and a delayed input.
+    """
+    k_tau, k_rate, k_gain = jax.random.split(key, 3)
+    taps = jnp.asarray(np.linspace(1, n_line - 1, n_mixers).round().astype(int))
+    args = {
+        "tau": log_uniform(k_tau, (n_line,), 0.65, 0.85),
+        "k": log_uniform(k_rate, (n_mixers,), 1.0, 5.0),
+        "gain": jax.random.uniform(k_gain, (), minval=0.8, maxval=1.2),
+    }
+    tau_mixer = 0.3
+
+    def field(t, state, packed):
+        del t
+        a, u = packed
+        line, mix = state[:n_line], state[n_line:].reshape(n_mixers, 3)
+        feed = 0.1 + a["gain"] * u
+        upstream = jnp.concatenate([jnp.reshape(feed, (1,)), line[:-1]])
+        d_line = (upstream - line) / a["tau"]
+        rate = a["k"] * mix[:, 0] * mix[:, 1]
+        d_a = (feed - mix[:, 0]) / tau_mixer - rate
+        d_b = (line[taps] - mix[:, 1]) / tau_mixer - rate
+        d_p = rate - mix[:, 2] / tau_mixer
+        return jnp.concatenate([d_line, jnp.stack([d_a, d_b, d_p], axis=1).reshape(-1)])
+
+    return field, jnp.zeros(n_line + 3 * n_mixers), args
 
 
 # ---------------------------------------------------------------------------- Brusselator
@@ -274,6 +311,8 @@ def features_for(family: str, seed: int, inputs):
             tau_range=(0.3, 0.45),
         )
         return jnp.concatenate([line, cstr_network_features(seed, False, 4, inputs)], axis=1)
+    if family == "pfr_mixer":
+        return ode_features(pfr_mixer, seed, inputs)
     if family == "esn":
         return esn_features(seed, inputs)
     if family == "lags":
@@ -302,7 +341,7 @@ def evaluate(features: dict, targets: dict) -> dict:
     }
 
 
-def run() -> None:
+def run(only: str | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     metadata = run_metadata(REPO)
     write_manifest(
@@ -323,7 +362,9 @@ def run() -> None:
         data[task] = {s: generator(LENGTHS[s], seeds[s]) for s in LENGTHS}
     input_sets = {"uniform01": "delay3", "uniform005": "narma10"}  # distinct input distributions
     rows = []
-    for family in FAMILIES:
+    if only is not None:  # append one family to existing results
+        rows = [r for r in json.loads((OUT / "results.json").read_text()) if r["family"] != only]
+    for family in FAMILIES if only is None else (only,):
         for seed in SEEDS if family != "lags" else (0,):
             t0 = time.perf_counter()
             feats = {}
@@ -435,7 +476,9 @@ def summarize() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--part", choices=["run", "summary"], required=True)
-    if parser.parse_args().part == "run":
-        run()
+    parser.add_argument("--only", choices=FAMILIES, default=None)
+    cli = parser.parse_args()
+    if cli.part == "run":
+        run(cli.only)
     else:
         summarize()
