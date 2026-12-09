@@ -77,7 +77,7 @@ experiment ID instead (`docs/BENCHMARK_PROTOCOL.md`).
 - `src/birn/provenance.py` — run metadata for manifests
 - `src/birn/network.py` — trainable StaticReactorModel / SequenceReactorModel (Phase 2)
 - `src/birn/training.py` — AdamW loop, validation selection, failure flag
-- `src/birn/metrics.py`, `encoding.py`, `readout.py` — metrics (shape-checked), input encodings, linear readout
+- `src/birn/metrics.py`, `encoding.py`, `readout.py` — metrics (shape-checked), input encodings, linear and closed-form ridge readouts (variable projection, D-0029)
 - `src/birn/tasks.py` — synthetic task generators (XOR, Friedman #1, delay, NARMA-10)
 - `src/birn/baselines.py` — Equinox MLP/GRU/Neural ODE, lagged inputs (linear baselines use scikit-learn)
 - `src/birn/equivalence.py` — equal-volume compartments as an equivalent monolithic network

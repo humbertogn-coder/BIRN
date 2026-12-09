@@ -65,6 +65,12 @@ MLP/GRU and below lag regression on temporal tasks.
 **Gate:** matched-budget comparison with error, cost and seed variability; explain where
 compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/STATUS.md`.
 
+## Phase 3b — Quick fixes (2026-12-09)
+
+- [x] Variable-projection training (closed-form readout) — large improvement (D-0029)
+- [x] Inputs into all species — no clear effect once training is fixed
+- [ ] Fair re-comparison: closed-form readout for MLP, GRU and Neural ODE baselines too
+
 ## Phase 4 — Coulombic-efficiency benchmark
 
 - [ ] Public Li-metal data pipeline, grouped splits, leakage tests, CE baselines, BIRN-General

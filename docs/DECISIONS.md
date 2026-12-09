@@ -288,3 +288,18 @@ and skips already recorded runs with `--resume`; reference rows are not duplicat
 experiment definition is unchanged. Tested by killing a smoke run after 12 runs and resuming
 (31 expected rows, no duplicates). The full run was restarted from scratch at the resulting
 commit; the partial results of the killed run were discarded.
+
+## D-0029 — Variable projection as the default BIRN training procedure (2026-12-09, active)
+
+**Decision.** Future BIRN experiments train kinetics/transport/flows/encoder by gradient
+with the readout solved in closed form at every step (`docs/MATHEMATICS.md` §10), and refit
+the readout on the training split with α chosen on validation.
+
+**Evidence.** `phase3b-quickfix-v1`: Friedman #1 R² 0.722 → 0.953 and NARMA-10 NRMSE
+0.684 → 0.498 at N = 4 (same data, states and budget).
+
+**Consequences.** (1) Comparisons are only fair if every gradient-trained baseline also gets
+a closed-form readout; Phase 3b did not do this. (2) Future protocols set a minimum ridge α
+(validation chose α = 1e-8 in several runs, which made individual predictions sensitive to
+solver tolerance, up to 8e-2, although metrics changed by ≤ 1.5e-4). (3) Training time per
+step rises because validation refits the readout on the full training split.

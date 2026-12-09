@@ -213,3 +213,21 @@ volume factors and the map acts on amounts rather than concentrations; throughfl
 zero-order sources and first-order sinks. Only the closed, equal-volume case is implemented
 (`birn.equivalence.to_monolithic`) and tested (agreement 1e-10 on a 3-compartment network
 with passive and directed transport).
+
+## 10. Variable-projection training (Phase 3b)
+
+The models are *separable*: outputs are linear in the readout `(W, w₀)` given the features
+`Φ(θ)` (final concentrations, or concentrations at every interval), where `θ` collects
+kinetics, transport, flows and encoder. Variable projection eliminates the linear part:
+
+```text
+Z(θ)      = standardize(Φ(θ))                       (batch mean, sqrt(var + 1e-12))
+W*(θ)     = (Zᵀ Z + α n I)⁻¹ Zᵀ (y − ȳ)             (closed form, differentiable)
+L(θ)      = ‖ y − ȳ − Z(θ) W*(θ) ‖² / n             minimized over θ only (Adam)
+```
+
+Gradients flow through the linear solve (`birn.readout.ridge_fit`; matches scikit-learn
+`Ridge(α n)` to 1e-8). After training, the readout is refitted on the full training split
+with α chosen on validation. This is the classical treatment of separable nonlinear least
+squares (Golub–Pereyra variable projection); it is a training procedure, not a change of
+model class.

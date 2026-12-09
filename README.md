@@ -7,7 +7,7 @@ measured.
 
 ## Status
 
-Phase 3 completed (2026-12-08). Implemented and tested on CPU/float64:
+Phase 3b completed (2026-12-09). Implemented and tested on CPU/float64:
 
 - reaction networks with integer stoichiometry, catalysts and conservation laws
 - elementary mass-action kinetics with positive parameterization
@@ -17,13 +17,13 @@ Phase 3 completed (2026-12-08). Implemented and tested on CPU/float64:
 - trainable static and sequence reactor models, training loop, synthetic tasks and
   baselines (`birn.network`, `birn.training`, `birn.tasks`, `birn.baselines`)
 
-Results so far (`docs/STATUS.md`): BIRN learns nonlinear maps (XOR 0.825 accuracy; its
-linear-motif ablation stays at chance) but is clearly weaker and much slower to train than
-MLP/GRU/Neural ODE baselines. Phase 3 found no advantage of compartmental structure over an
-unstructured reaction network of equal size, an input bottleneck, and that a fixed random
-chemical reservoir with a closed-form readout beats gradient-trained BIRN on NARMA-10.
+Results so far (`docs/STATUS.md`): with standard gradient training BIRN was weak (Phase 2–3).
+Training the kinetics by gradient while solving the linear readout in closed form
+(variable projection, Phase 3b) raised Friedman #1 R² from 0.72 to 0.95 and lowered
+NARMA-10 NRMSE from 0.68 to 0.50 (0.42 with 8 compartments). A fair comparison with neural
+baselines trained the same way is still pending.
 
-Not implemented yet: estimator-style API, hybrid readout training, battery data. See
+Not implemented yet: estimator-style API, fair re-comparison with baselines, battery data. See
 `docs/ROADMAP.md`.
 
 ## Example
