@@ -102,3 +102,29 @@ seed variability, and where compartmentalization helps or fails is explained.
 **Theory used in the interpretation.** For equal volumes a compartment network is exactly a
 monolithic network over species copies (transport = first-order interconversion);
 verified numerically in `tests/test_phase3.py` (`birn.equivalence.to_monolithic`).
+
+## phase3b-quickfix-v1 (frozen 2026-12-09)
+
+Config: `configs/phase3b_quickfix.json`. Script: `benchmarks/synthetic/phase3b_quickfix.py`.
+
+**Question.** Do the two bottlenecks identified in Phase 3 explain BIRN's weakness?
+(1) *Training*: variable projection — at every step the readout is the closed-form ridge
+solution on the batch features (`birn.readout.ridge_fit`, α = 1e-4·n on standardized
+features) and the gradient updates only kinetics, transport, flows and encoder; the final
+readout uses the Phase 3 reservoir procedure (standardize, ridge, α from {1e-8 … 1} on
+validation). (2) *Inputs*: inputs feed all four species of every compartment (16 channels
+for N = 4) instead of `A` only.
+
+**Variants** (Friedman #1 and NARMA-10, same data, budgets, learning-rate protocol and seeds
+as Phase 3): `n4_adam_allinputs` (input fix only), `n4_varpro` (training fix only),
+`n4_varpro_allinputs` (both), `n4disc_varpro_allinputs` (both, disconnected compartments),
+`n8_varpro_allinputs` (both, N = 8); reservoirs with all-species inputs for N = 4, 8, 32.
+Comparison rows are the Phase 3 results (deterministic; reproduced exactly in Phase 3).
+
+**Calibration disclosure.** Before freezing, two 200–300-step validation-only runs checked
+that variable projection trains (Friedman validation MSE 0.57 → 0.06–0.09; NARMA-10
+validation NRMSE 0.62 → 0.52). No test data were used.
+
+**Readings** (heuristic as in Phase 3): training fix = `n4_varpro` vs Phase 3 `birn_n4`;
+input fix = `n4_adam_allinputs` vs `birn_n4` and `n4_varpro_allinputs` vs `n4_varpro`;
+every variant vs Neural ODE, MLP (static), GRU-4 and GRU-16 (sequence).

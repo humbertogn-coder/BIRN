@@ -131,3 +131,27 @@ def test_neural_ode_sequence_is_causal():
     altered = apply(params, u.at[6:].set(0.0))
     assert out.shape == (10, 1)
     np.testing.assert_allclose(out[:6], altered[:6], atol=1e-14)
+
+
+# ---------------------------------------------------------------------- closed-form readout
+def test_ridge_fit_matches_scikit_learn_and_has_finite_gradients():
+    from sklearn.linear_model import Ridge
+    from sklearn.preprocessing import StandardScaler
+
+    from birn.readout import ridge_fit, ridge_predict
+
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(60, 5))
+    x[:, 4] = 3.0  # constant feature
+    y = x[:, :1] * 2.0 - x[:, 1:2] + 0.1 * rng.normal(size=(60, 1))
+    fit = ridge_fit(jnp.asarray(x), jnp.asarray(y), alpha=1e-3)
+    z = StandardScaler().fit_transform(x)
+    reference = Ridge(alpha=1e-3 * 60).fit(z, y).predict(z).reshape(y.shape)
+    np.testing.assert_allclose(ridge_predict(fit, jnp.asarray(x)), reference, atol=1e-8)
+
+    def loss(features):
+        f = ridge_fit(features, jnp.asarray(y), alpha=1e-3)
+        return jnp.mean((ridge_predict(f, features) - y) ** 2)
+
+    grad = jax.grad(loss)(jnp.asarray(x))
+    assert bool(jnp.all(jnp.isfinite(grad)))
