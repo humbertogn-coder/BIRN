@@ -186,3 +186,27 @@ only; causal smoothing; latent effects and offsets from cycles ≤ K (unit tests
 the paired difference BIRN-Physics − best baseline; "better"/"worse" only if the 95 % interval
 excludes zero. Leave-one-group-out has only four designs; cells within a group are
 near-replicates, so intervals understate design-level uncertainty.
+
+## phase5a-trainable-pfr-v1 (frozen 2026-12-09)
+
+Config: `configs/phase5a_trainable_pfr.json`. Script:
+`benchmarks/synthetic/phase5a_trainable_pfr.py`. Motivated by the exploratory screening
+`explore-reactor-zoo-v1` (`docs/EXPLORATION.md`), in which an inert tanks-in-series reactor
+was the best fixed chemical reservoir.
+
+**Question.** Does training the residence times (and, for a second design, side-stream taps
+and a bimolecular mixing step) of a tubular reactor network improve on the fixed random
+line, and how does it compare with GRUs trained by the same procedure?
+
+**Models** (variable projection, Phase 3c readout procedure, learning rate from
+{0.01, 0.03, 0.1} on seed 0, seeds 0–2, 1200 steps): `pfr_line` — 32 inert tanks in series,
+trainable residence time per tank (floor 0.05), feed gain and bias; `pfr_mixer` — 14-tank line
+plus 6 mixer CSTRs fed with fresh A and a delayed side stream B taken from a trainable
+softmax mixture of line tanks, `A + B → P`; `gru4`, `gru16`, `gru32`. Not trained, for
+reference: ridge on the last 32 inputs; the fixed `pfr_inert` and ESN-32 of the screening.
+
+**Tasks.** Delay-10 and NARMA-10 (Phase 2 generators and data seeds; test NRMSE after a
+100-step washout). **Reading:** each tubular model vs each GRU (difference of means vs sum
+of seed SDs, n = 3); trained vs fixed line. `pfr_line` is linear in the input, so on
+NARMA-10 it cannot beat the linear reference by construction; it is included to measure
+what training the delays alone buys.
