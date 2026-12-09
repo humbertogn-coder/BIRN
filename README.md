@@ -7,7 +7,7 @@ measured.
 
 ## Status
 
-Phase 2 pilot (2026-12-08). Implemented and tested on CPU/float64:
+Phase 3 completed (2026-12-08). Implemented and tested on CPU/float64:
 
 - reaction networks with integer stoichiometry, catalysts and conservation laws
 - elementary mass-action kinetics with positive parameterization
@@ -17,11 +17,13 @@ Phase 2 pilot (2026-12-08). Implemented and tested on CPU/float64:
 - trainable static and sequence reactor models, training loop, synthetic tasks and
   baselines (`birn.network`, `birn.training`, `birn.tasks`, `birn.baselines`)
 
-First pilot results (`docs/STATUS.md`): BIRN learns XOR (0.825 accuracy; its linear-motif
-ablation stays at chance) and beats trivial baselines on temporal tasks, but is clearly
-weaker and 20–50× slower to train than small MLP/GRU baselines at this scale.
+Results so far (`docs/STATUS.md`): BIRN learns nonlinear maps (XOR 0.825 accuracy; its
+linear-motif ablation stays at chance) but is clearly weaker and much slower to train than
+MLP/GRU/Neural ODE baselines. Phase 3 found no advantage of compartmental structure over an
+unstructured reaction network of equal size, an input bottleneck, and that a fixed random
+chemical reservoir with a closed-form readout beats gradient-trained BIRN on NARMA-10.
 
-Not implemented yet: estimator-style API, topology studies, battery data. See
+Not implemented yet: estimator-style API, hybrid readout training, battery data. See
 `docs/ROADMAP.md`.
 
 ## Example

@@ -55,8 +55,15 @@ MLP/GRU and below lag regression on temporal tasks.
 
 ## Phase 3 — Topology and matched-budget comparison
 
-- [ ] Single vs compartmental (matched states/parameters), chain/ring/sparse, batch vs CSTR,
-      rate initialization, fixed vs trained kinetics, Neural ODE baseline, seeds
+- [x] Single vs compartmental (N = 1, 4, 8), disconnected control, unstructured monolithic CRN
+- [x] Topologies (none, chain, ring, complete) and rate-initialization ranges (reservoir screening)
+- [x] Fixed (reservoir) vs trained kinetics; concentration-scale ablation; 2× budget check
+- [x] Neural ODE baseline; equivalence compartments ↔ monolithic network (proof + test)
+- [ ] Batch vs CSTR comparison for static tasks — not applicable to the current static model; deferred
+- [ ] Learned topology (trainable edge masks) — deferred
+
+**Gate:** matched-budget comparison with error, cost and seed variability; explain where
+compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/STATUS.md`.
 
 ## Phase 4 — Coulombic-efficiency benchmark
 

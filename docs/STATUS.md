@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-08 — Phase 2 pilot (`phase2-pilot-v1`) completed._
+_Last updated: 2026-12-08 — Phase 3 comparison (`phase3-comparison-v1`) completed._
 
 ## Summary
 
@@ -9,7 +9,8 @@ _Last updated: 2026-12-08 — Phase 2 pilot (`phase2-pilot-v1`) completed._
 | 0 — Setup and prior art | Partially complete: repository, packaging, docs, CI file, local clone with GitHub remote configured. **Open:** first push (Carlos), literature verification, public data audit, Windows install check. |
 | 1 — Mathematical core | Implemented and verified on Linux (Python 3.12/3.13) and native Windows 11 (Python 3.12). **Open:** tanks-in-series convection, additional kinetics. |
 | 2 — Trainable fixed networks | Static and sequence reactor models, training loop, baselines, frozen pilot run. **Gate passed** (low bar: beat trivial baselines). BIRN is clearly weaker than MLP/GRU and than linear lag regression on temporal tasks. **Open:** estimator-style API. |
-| 3+ | Not started. |
+| 3 — Topology and comparison | Matched-budget comparison, long-budget check and fixed-kinetics screening completed (`phase3-comparison-v1`). **Gate (reporting) met.** H2 not supported in this setting; coupling between compartments did not help and sometimes hurt. |
+| 4+ | Not started. |
 
 No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
 
@@ -87,15 +88,95 @@ GRU-4 81; GRU-16 897. Mean training time per run: BIRN 67–163 s, MLP/GRU 3–4
 - Pilot limitations: one topology per setting, N = 4, small LR grid, three seeds, budgets
   set from validation-only calibration for wall-time reasons.
 
+## Phase 3 — comparison results (`phase3-comparison-v1`)
+
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; config frozen at `743d018`; run restarted from
+scratch at `7756a14` after a machine restart (D-0028). Outputs: `artifacts/phase3/`
+(`summary.json`, `results_*.json`, `phase3_comparison.png`). 0 failed runs; solver check
+max output difference 2e-7 (sequence), 4.6e-5 (static, Neural ODE); largest metric change 6.6e-08. Test metrics, mean ± SD over 3 seeds.
+
+**Trained models** (same budget as Phase 2; Friedman #1 R² ↑, NARMA-10 NRMSE ↓):
+
+| Variant | States | Params (F / N) | Friedman R² | NARMA-10 NRMSE | Mean train time (F / N) |
+|---|---|---|---|---|---|
+| `birn_n4` (Phase 2 design) | 16 | 101 / 65 | 0.722 ± 0.021 | 0.684 ± 0.015 | 50 / 112 s |
+| `birn_n4` with 2× steps | 16 | 101 / 65 | 0.752 ± 0.036 | 0.640 ± 0.036 | 106 / 159 s |
+| `birn_n4_disconnected` | 16 | 85 / 53 | **0.842 ± 0.034** | 0.680 ± 0.011 | 46 / 103 s |
+| `birn_n1` | 4 | 22 / 14 | 0.712 ± 0.001 | 0.701 ± 0.017 | 21 / 56 s |
+| `birn_n8` | 32 | 201 / 133 | 0.800 ± 0.002 | 0.611 ± 0.037 | 116 / 149 s |
+| `birn_n4_scale4` | 16 | 101 / 65 | 0.725 ± 0.020 | 0.659 ± 0.013 | 57 / 123 s |
+| `mono16` (unstructured CRN) | 16 | 101 / 62 | 0.727 ± 0.016 | 0.644 ± 0.038 | 99 / 149 s |
+| `node16` (Neural ODE) | 16 | 737 / 577 | 0.923 ± 0.001 | 0.556 ± 0.044 | 386 / 137 s |
+| `mlp` / `gru4` / `gru16` | — | 193 / 81 / 897 | 0.932 ± 0.005 | 0.566 ± 0.010 / 0.331 ± 0.026 | 3 / 2–3 s |
+| references | — | — | ridge 0.710; mean −0.007 | ridge 10 lags 0.599; mean 1.003 | — |
+
+**Fixed random kinetics + closed-form ridge readout (reservoir screening):**
+
+| Config | Friedman R² | NARMA-10 NRMSE |
+|---|---|---|
+| N = 1 / 4 / 8 / 16 / 32 (default topology) | 0.28 / 0.43 / 0.64 / 0.74 / 0.81 | 0.74 / 0.57 / 0.52 / 0.48 / **0.46** |
+| N = 8: none / chain / ring / complete transport | 0.64 / 0.63 / 0.64 / **0.45** | 0.53 / 0.52 / 0.52 / **0.78** |
+| N = 8: rates k = 1 / [0.01, 100]; 4× input scale | 0.63 / 0.64; 0.64 | 0.51 / 0.53; 0.53 |
+| N = 8: linear-only motif | 0.63 | 0.52 |
+
+**Pre-declared readings** (clearly better = difference of means > sum of SDs, n = 3):
+
+| Reading | Friedman #1 | NARMA-10 |
+|---|---|---|
+| `birn_n4` better than `mono16`, disconnected, N = 1 (H2) | no (disconnected is clearly **better** than connected) | no |
+| N = 8 better than N = 4 | **yes** (+0.078) | **yes** (−0.073) |
+| 4× input scale better | no (+0.003) | no (−0.024) |
+| 2× budget better | not clearly (+0.031 vs margin 0.057) | not clearly (−0.044 vs 0.051) |
+| `birn_n4` vs Neural ODE (16 states) | Neural ODE clearly better | Neural ODE clearly better |
+
+### Interpretation
+
+- **H2 (compartmentalization helps) is not supported here.** At equal states and reactions,
+  the compartment network is no better than an unstructured monolithic network, and on
+  Friedman #1 the *disconnected* compartments are clearly better than the connected ring.
+  Consistent with `docs/MATHEMATICS.md` §9: compartments are a prior, and this prior
+  (linear coupling of identical motifs) did not match these tasks.
+- **Transport mixes and homogenizes.** Complete coupling was the worst topology in both
+  reservoir screenings; strong exchange makes compartments similar, so their concentrations
+  carry redundant information.
+- **Input bottleneck.** With one input species per compartment, an N-compartment network
+  receives only N nonnegative combinations of the inputs. On Friedman #1 (10 inputs) the
+  fixed-kinetics R² rises monotonically with N, and the linear-motif reservoir with N = 8
+  (0.63) is below ridge on the raw inputs (0.71), which is only possible if information is
+  lost at the input. More states/inputs (N = 8, 32) helped in every setting.
+- **Concentration scale was not the bottleneck.** 4× initial input concentrations changed
+  nothing beyond seed noise, in training and in the reservoir. The Phase 2 hypothesis
+  (near-linearity at low concentration limits learning) is not supported as stated.
+- **Gradient training is the weak link for the temporal task.** A random chemical reservoir
+  with a closed-form readout beat every gradient-trained BIRN on NARMA-10 at equal size
+  (N = 4: 0.567 vs 0.684) and, at N ≥ 16, beat ridge on lags, GRU-4 and the Neural ODE. The
+  readout and kinetics trained jointly by Adam on 80-step windows for 1 200 steps did not
+  reach even the optimal readout of the untrained network. On Friedman #1, training did help
+  (N = 4: 0.72 trained vs 0.43 fixed), mainly by learning the encoder.
+- **Chemistry vs generic dynamics.** A Neural ODE with the same 16 states reached R² 0.92
+  and NRMSE 0.56 (with 7–9× more parameters); the mass-action/positivity constraints, not the
+  continuous-time formulation, limit BIRN-General on these generic tasks.
+- **Cost.** BIRN and Neural ODE training are 7–130× slower than MLP/GRU (21–386 s vs
+  2–3 s per run); the reservoir readout costs seconds.
+
+### Limitations of Phase 3
+
+One random structure for `mono16`; three seeds; one budget per model family (the 2× check
+only for `birn_n4`); reservoir readouts are closed-form while trained readouts are not, so
+"reservoir beats trained" compares training procedures as much as models; only two tasks.
+
 ## Open items (next steps, in order)
 
 1. Carlos: make the GitHub repository private (or approve a sanitized master spec), push
    `main`, `feat/reactor-core`, `feat/trainable-networks`; open PRs; first CI run.
 2. Carlos: on `feat/trainable-networks`, `pip install -e ".[dev]"` (adds scikit-learn) and `pytest -q` (95 tests).
 3. With web access: verify `docs/LITERATURE.md`, prior-art search, audit OSF 5DQWG.
-4. Phase 3 candidates (matched budgets, new experiment IDs): longer training; concentration
-   scale / encoder initialization ablation; N = 1, 4, 8, 16 with matched states; passive +
-   directed topologies; monolithic CRN control; Neural ODE baseline.
-5. Recommended early go/no-go before Phase 4: synthetic data from a known SEI/inactive-Li
-   reaction mechanism (or authorized kMC); test whether BIRN-Physics beats a GRU with few
-   trajectories and under extrapolation, where it should have a structural advantage.
+4. Phase 4 prerequisites suggested by Phase 3 (each as a new experiment ID):
+   (a) hybrid training — re-solve the readout in closed form inside the loop and train
+   kinetics/encoder by gradient; (b) remove the input bottleneck (inputs to several species,
+   disconnected "chemical hidden layer" banks); (c) longer budgets with learning-rate
+   schedules.
+5. Recommended go/no-go before the CE benchmark: synthetic data from a known
+   SEI/inactive-Li reaction mechanism (or authorized kMC); test whether BIRN-Physics beats a
+   GRU with few trajectories and under extrapolation, where it should have a structural
+   advantage. BIRN-General alone is unlikely to compete with GRU/Neural ODE on generic tasks.
