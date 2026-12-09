@@ -11,7 +11,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 set "REPO=humbertogn-coder/BIRN"
 set "EXPECTED_URL=https://github.com/%REPO%.git"
-set "BRANCHES=main feat/reactor-core feat/trainable-networks feat/phase3-comparisons feat/quickfix-readout-inputs feat/fair-comparison"
+set "BRANCHES=main feat/reactor-core feat/trainable-networks feat/phase3-comparisons feat/quickfix-readout-inputs feat/fair-comparison feat/physics-gonogo"
 set "MODE=%~1"
 
 cd /d "%~dp0.." || exit /b 1
@@ -97,7 +97,7 @@ echo.
 if defined DRY (
     echo Check finished: nothing was pushed.
 ) else (
-    echo Done. Open a pull request from feat/fair-comparison into main:
-    echo https://github.com/%REPO%/compare/main...feat/fair-comparison?expand=1
+    echo Done. Open a pull request from feat/physics-gonogo into main:
+    echo https://github.com/%REPO%/compare/main...feat/physics-gonogo?expand=1
 )
 endlocal
