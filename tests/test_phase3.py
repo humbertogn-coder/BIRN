@@ -155,3 +155,42 @@ def test_ridge_fit_matches_scikit_learn_and_has_finite_gradients():
 
     grad = jax.grad(loss)(jnp.asarray(x))
     assert bool(jnp.all(jnp.isfinite(grad)))
+
+
+# ---------------------------------------------------------------------- baseline features
+def test_baseline_features_are_consistent_with_outputs():
+    import equinox as eqx
+
+    from birn.baselines import (
+        GRURegressor,
+        make_gru,
+        make_mlp_features,
+        make_neural_ode_sequence,
+        make_neural_ode_static,
+    )
+
+    key = jax.random.PRNGKey(0)
+    u = jax.random.uniform(jax.random.PRNGKey(1), (12, 1))
+    gru = GRURegressor(1, 1, 4, key=key)
+    np.testing.assert_allclose(
+        jax.vmap(gru.readout)(gru.features(u)), gru(u), rtol=1e-12, atol=1e-14
+    )
+    params, features = make_gru(key, 1, 1, 4, method="features")
+    states = features(params, u)
+    assert states.shape == (12, 4)
+    np.testing.assert_allclose(features(params, u.at[8:].set(0.0))[:8], states[:8], atol=1e-14)
+
+    from birn.baselines import NeuralODEStatic
+    from birn.network import TRAINING_SOLVER
+
+    node = NeuralODEStatic(3, 1, 8, 8, 5.0, TRAINING_SOLVER, key=key)
+    x = jnp.array([0.2, 0.5, 0.9])
+    np.testing.assert_allclose(node.readout(node.features(x)), node(x), rtol=1e-12)
+    _, feats = make_neural_ode_static(key, 3, 1, state=8, width=8, method="features")
+    assert feats(eqx.partition(node, eqx.is_inexact_array)[0], x).shape == (8,)
+    params_seq, feats_seq = make_neural_ode_sequence(key, 1, 1, state=6, width=6, method="features")
+    assert feats_seq(params_seq, u).shape == (12, 6)
+
+    mlp_params, mlp_features = make_mlp_features(key, 10, width=16)
+    hidden = mlp_features(mlp_params, jnp.ones(10))
+    assert hidden.shape == (16,) and float(jnp.max(jnp.abs(hidden))) <= 1.0

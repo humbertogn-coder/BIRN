@@ -303,3 +303,11 @@ a closed-form readout; Phase 3b did not do this. (2) Future protocols set a mini
 (validation chose α = 1e-8 in several runs, which made individual predictions sensitive to
 solver tolerance, up to 8e-2, although metrics changed by ≤ 1.5e-4). (3) Training time per
 step rises because validation refits the readout on the full training split.
+
+## D-0030 — Feature interfaces for baselines (2026-12-09, active)
+
+**Decision.** `MLPFeatures`, `GRURegressor.features`, `NeuralODEStatic.features` and
+`NeuralODESequence.features` expose the last hidden representation, and `split_module`
+takes a `method` argument. Existing `__call__` methods are unchanged, so Phase 2–3 results
+remain reproducible. Needed for `phase3c-fair-v1`, where every model uses the closed-form
+readout (D-0029).

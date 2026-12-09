@@ -128,3 +128,25 @@ validation NRMSE 0.62 → 0.52). No test data were used.
 **Readings** (heuristic as in Phase 3): training fix = `n4_varpro` vs Phase 3 `birn_n4`;
 input fix = `n4_adam_allinputs` vs `birn_n4` and `n4_varpro_allinputs` vs `n4_varpro`;
 every variant vs Neural ODE, MLP (static), GRU-4 and GRU-16 (sequence).
+
+## phase3c-fair-v1 (frozen 2026-12-09)
+
+Config: `configs/phase3c_fair.json`. Script: `benchmarks/synthetic/phase3c_fair.py`.
+
+**Question.** Under *identical* training and readout procedures, how does BIRN compare with
+MLP, GRU and Neural ODE baselines? (Phase 3b gave only BIRN the closed-form readout.)
+
+**Procedure for every model.** Variable projection: features are BIRN concentrations, the
+MLP hidden layer (tanh, 16), GRU hidden states (4 or 16) or Neural ODE states (16); the
+readout is re-solved in closed form at every step (`birn.readout.ridge_fit`, λ = 1e-4,
+penalty λ·n on standardized features) and Adam updates only the feature-generating
+parameters. Final readout: same function, λ from {1e-5, 1e-4, 1e-3, 1e-2} chosen on
+validation (minimum penalty fixed, D-0029), fitted on the full training split, test
+evaluated once. Learning rate from {0.01, 0.03, 0.1} on seed 0 for every model; seeds 0–2;
+Phase 3 budgets and data. Parameter counts include the readout for all models.
+
+**Models.** Friedman #1: `birn_n4` (A inputs), `birn_n8_allinputs`, `mlp16`, `node16`.
+NARMA-10: `birn_n4`, `birn_n8_allinputs`, `gru4`, `gru16`, `node16`.
+
+**Reading.** For each BIRN variant and each baseline: clearly better / clearly worse / not
+distinguishable (difference of means vs sum of seed SDs, n = 3; descriptive only).
