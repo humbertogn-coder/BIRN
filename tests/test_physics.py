@@ -86,3 +86,36 @@ def test_gru_forecaster_uses_only_the_observed_prefix():
     changed = apply(params, observed.at[6:].set(0.0), controls, 30)
     np.testing.assert_allclose(out[:7], changed[:7], atol=1e-14)
     assert float(jnp.max(jnp.abs(out[7:] - changed[7:]))) > 1e-8
+
+
+def test_full_cell_fade_model_invariants_and_behaviour():
+    from birn.physics import FADE_SPECIES, FullCellFadeModel, fade_reactions
+
+    s = fade_reactions().stoichiometric_matrix
+    index = {name: i for i, name in enumerate(FADE_SPECIES)}
+
+    def weights(*names):
+        w = np.zeros(len(FADE_SPECIES))
+        for name in names:
+            w[index[name]] = 1.0
+        return w
+
+    for moiety in (("A", "I", "N"), ("E", "X"), ("J",)):
+        assert is_conserved(s, weights(*moiety))
+    model = FullCellFadeModel(solver=TIGHT)
+    params = model.init(jax.random.PRNGKey(0))
+    capacity, states = model.simulate(params, jnp.zeros(3), 1.0, 400)
+    assert capacity.shape == (400,) and states.shape == (400, 6)
+    total = states[:, index["A"]] + states[:, index["I"]] + states[:, index["N"]]
+    np.testing.assert_allclose(total, 1.0 + np.exp(params["log_reserve"]), rtol=1e-9)
+    np.testing.assert_allclose(states[:, index["E"]] + states[:, index["X"]], 1.0, rtol=1e-9)
+    assert float(capacity[-1]) < float(capacity[50]) < 1.05
+    # Fade accelerates late (knee): later 100-cycle loss exceeds the earlier one.
+    assert float(capacity[199] - capacity[299]) > float(capacity[99] - capacity[199])
+    faster, _ = model.simulate(params, jnp.array([0.0, 0.5, 0.0]), 1.0, 400)
+    higher_rate, _ = model.simulate(params, jnp.zeros(3), 2.5, 400)
+    assert float(faster[-1]) < float(capacity[-1]) and float(higher_rate[-1]) < float(capacity[-1])
+    grads = jax.grad(lambda p, z: jnp.sum(model.simulate(p, z, 1.0, 100)[0]), argnums=(0, 1))(
+        params, jnp.zeros(3)
+    )
+    assert all(bool(jnp.all(jnp.isfinite(g))) for g in jax.tree_util.tree_leaves(grads))

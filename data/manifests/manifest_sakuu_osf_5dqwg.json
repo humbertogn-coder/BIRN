@@ -1,11 +1,15 @@
 {
  "dataset_id": "sakuu_osf_5dqwg",
- "title": "Stanford/Sakuu lithium-metal cycling dataset (as named in docs/PROJECT_MASTER.md)",
+ "title": "Lithium-metal battery degradation dataset from continuous cycling experiments",
  "source_url": "https://osf.io/5dqwg/",
  "doi": "10.17605/OSF.IO/5DQWG",
- "article": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12272929/",
+ "article": {
+  "citation": "M. Uppaluri, W. Ma, L. Xu, N. Aliahmad, A. Saatchi, K. Littau, S. Onori, Data in Brief 61 (2025) 111787",
+  "doi": "10.1016/j.dib.2025.111787",
+  "license": "CC BY-NC 4.0 (the article)"
+ },
  "retrieved": "2026-12-09, downloaded manually by the project lead as the OSF storage archive",
- "license": "NOT VERIFIED - the archive contains no licence or README; confirm on the OSF page before any redistribution",
+ "license": "Data article: CC BY-NC 4.0. The licence of the OSF data record itself is not stated in the article and has NOT been read on the OSF page; treat the data as non-commercial, attribution required, and do not redistribute it.",
  "archive": {
   "name": "5dqwg-osfstorage-archive.zip",
   "bytes": 205175657,

@@ -40,7 +40,14 @@ from birn.reactors import CompartmentNetwork, NetworkParameters, make_vector_fie
 from birn.solvers import SolverConfig, solve
 from birn.stoichiometry import ReactionNetwork
 
-__all__ = ["LI_METAL_SPECIES", "LiMetalCycleModel", "li_metal_reactions"]
+__all__ = [
+    "FADE_SPECIES",
+    "LI_METAL_SPECIES",
+    "FullCellFadeModel",
+    "LiMetalCycleModel",
+    "fade_reactions",
+    "li_metal_reactions",
+]
 
 LI_METAL_SPECIES = ("L", "B", "Pv", "S", "D", "E", "X", "J")
 RATE_NAMES = ("sei", "crack", "dead", "rec", "elec", "dry")
@@ -112,3 +119,88 @@ class LiMetalCycleModel:
 
         _, (ce, states) = jax.lax.scan(cycle, self.initial_state(params, z), None, length=n_cycles)
         return ce, states
+
+
+# ---------------------------------------------------------------------------- full-cell fade
+FADE_SPECIES = ("A", "I", "N", "E", "X", "J")
+FADE_RATE_NAMES = ("act", "fade", "rate", "elec", "dry", "dry2")
+_FADE_INITIAL_RATES = (1.0, 0.03, 0.03, 0.2, 0.1, 1.0)  # per 100 cycles
+_FADE_INITIAL_RESERVE = 0.03
+
+
+def fade_reactions() -> ReactionNetwork:
+    return ReactionNetwork.from_dicts(
+        FADE_SPECIES,
+        [
+            ({"N": 1}, {"A": 1}),
+            ({"A": 1}, {"I": 1}),
+            ({"A": 1, "J": 1}, {"I": 1, "J": 1}),
+            ({"A": 1, "E": 1}, {"A": 1, "X": 1}),
+            ({"A": 1, "X": 1}, {"I": 1, "X": 1}),
+            ({"A": 1, "X": 2}, {"I": 1, "X": 2}),
+        ],
+        reaction_names=FADE_RATE_NAMES,
+    )
+
+
+@dataclass(frozen=True, eq=False)
+class FullCellFadeModel:
+    """Capacity-fade hypothesis for full cells with excess lithium (mass action, named species).
+
+    The independent variable is the cycle number (time unit = 100 cycles). Species::
+
+        A  accessible capacity (fraction of the initial capacity; the observable)
+        I  inaccessible capacity          N  not-yet-activated capacity (wetting/activation)
+        E  electrolyte reservoir          X  depleted-electrolyte product
+        J  normalized charge rate (catalyst, constant)
+
+    Reactions::
+
+        act:   N -> A            early activation (capacity can rise at the start)
+        fade:  A -> I            baseline loss of accessible capacity
+        rate:  A + J -> I + J    charge-rate-dependent loss
+        elec:  A + E -> A + X    cycling consumes electrolyte
+        dry:   A + X -> I + X    electrolyte depletion accelerates the loss ...
+        dry2:  A + 2X -> I + 2X  ... increasingly so (knee)
+
+    Invariants: ``A + I + N``, ``E + X``, ``J``. Global parameters: six log rate constants
+    and the log activation reserve ``N(0)``. Per-cell latent ``z = (z_level, z_fade, z_el)``:
+    ``A(0) = exp(z_level)``, ``exp(z_fade)`` multiplies the ``fade`` and ``rate`` constants
+    and ``E(0) = exp(z_el)``. This is a phenomenological mechanism (no voltage or impedance
+    model); its states are hypotheses, not measurements.
+    """
+
+    solver: SolverConfig = field(default_factory=lambda: TRAINING_SOLVER)
+    network: CompartmentNetwork = field(
+        default_factory=lambda: CompartmentNetwork(fade_reactions(), 1)
+    )
+
+    def init(self, key: jax.Array, jitter: float = 0.0) -> dict:
+        k_rates, k_reserve = jax.random.split(key)
+        log_rates = jnp.log(jnp.array(_FADE_INITIAL_RATES))
+        log_rates = log_rates + jitter * jax.random.normal(k_rates, (6,))
+        log_reserve = jnp.log(_FADE_INITIAL_RESERVE) + jitter * jax.random.normal(k_reserve, ())
+        return {"log_rates": log_rates, "log_reserve": log_reserve}
+
+    def simulate(
+        self, params: dict, z: jax.Array, charge_rate: jax.Array, n_cycles: int
+    ) -> tuple[jax.Array, jax.Array]:
+        """Return accessible capacity ``(n_cycles,)`` after cycles ``1..n_cycles`` and all
+        species amounts ``(n_cycles, 6)``. NaN if the solve fails."""
+        scale = jnp.array([0.0, 1.0, 1.0, 0.0, 0.0, 0.0]) * z[1]
+        net_params = NetworkParameters(rate_constants=jnp.exp(params["log_rates"] + scale))
+        zero = jnp.zeros((), dtype=z.dtype)
+        state = jnp.stack(
+            [
+                jnp.exp(z[0]),
+                zero,
+                jnp.exp(params["log_reserve"]),
+                jnp.exp(z[2]),
+                zero,
+                jnp.asarray(charge_rate, dtype=z.dtype),
+            ]
+        )[None, :]
+        ts = jnp.arange(0, n_cycles + 1) / 100.0
+        result = solve(make_vector_field(self.network), state, ts, net_params, self.solver)
+        states = jnp.where(result.success, result.ys[1:, 0, :], jnp.nan)
+        return states[:, 0], states

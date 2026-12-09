@@ -10,12 +10,27 @@ Git (`data/raw/sakuu/`, `data/processed/sakuu_cycles.csv`). Numbers below come f
 - Archive `5dqwg-osfstorage-archive.zip`, 205 175 657 bytes, sha256
   `bfcc456c86161fafd624e9e90447ff1f94a059f56b3059c98305e1d14454ad9e`, downloaded manually by
   the project lead from https://osf.io/5dqwg/.
-- **Licence: not verified.** The archive contains only 46 MATLAB files, no README or licence,
-  and the agent had no web access. Until the licence is read on the OSF page or in the data
-  article, nothing from this dataset (raw, processed, or fixtures) may be redistributed.
-- The descriptions "Li-metal/NMC811" and "four designs" come from the master spec, not from
-  the files; cell design metadata (areal capacity, electrolyte, pressure, temperature) is
-  **not** in the archive and must be taken from the data article.
+- **Licence.** The data article (Uppaluri et al., *Data in Brief* 61 (2025) 111787,
+  doi:10.1016/j.dib.2025.111787; provided by the project lead on 2026-12-09) is published
+  under **CC BY-NC 4.0**. The licence of the OSF record itself is not stated in the article
+  and has not been read on the OSF page. Working assumption: non-commercial use with
+  attribution; no redistribution of raw or processed data from this repository.
+- **Metadata from the article.** Cells manufactured and cycled by Sakuu Corp. (Neware
+  cyclers); lithium-metal anode, NMC811 cathode; groups differ in number of layers,
+  electrolyte design or electrode thickness (not specified per group); nominal capacities
+  3.8 mAh, 1000 mAh, 1000 mAh and 327 mAh; CC-CV charge, 600 s rests, 1C CC discharge;
+  cycling "at room temperature" (no chamber or temperature log is mentioned, which is
+  consistent with the ≈ 24 h fluctuation found below, still a hypothesis).
+- **Differences between the article and the files.** (i) Group 3: the files contain 4 cells
+  charged at C/3 (cells 1, 2, 3, 7) and 3 at C/5 (cells 4–6); Table 1 states the opposite
+  counts. (ii) Group 4: charging ends at ≈ 0.10C in the files; Table 1 gives a 0.05C cutoff.
+  (iii) Cycle counts are 329–844 in the files; the text says ≈ 250–650. (iv) G2_Cell3 reaches
+  4.82 V in at least one cycle (cutoff 4.3 V). With nominal capacities the charge rates are
+  0.20, 0.33 and 0.49C and the end-of-charge currents 0.048C (G1) and 0.020C (G2, G3),
+  matching Table 1.
+- **Prior work on the same data.** The authors cite their own study on clustering and
+  predicting early capacity-fade trajectories for these cells (ref. [6] of the article,
+  under review in 2025). Phase 4b is therefore not a new task; no comparison is made.
 
 ## Contents
 
@@ -66,7 +81,7 @@ Total: 11 029 cycle rows. No temperature channel.
    with 4 groups, leave-one-group-out gives 4 folds. Thousands of cycles do not make many
    independent samples.
 
-## Consequences proposed for the protocol (to be approved by the project lead)
+## Consequences for the protocol (approved by the project lead on 2026-12-09, D-0031)
 
 - Do not use raw per-cycle CE as the target. Candidates: (a) 20-cycle cumulative
   inefficiency (signed, in pp or ppm); (b) the lag-matched ratio; (c) capacity fade and knee

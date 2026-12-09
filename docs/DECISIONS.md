@@ -312,7 +312,7 @@ takes a `method` argument. Existing `__call__` methods are unchanged, so Phase 2
 remain reproducible. Needed for `phase3c-fair-v1`, where every model uses the closed-form
 readout (D-0029).
 
-## D-0031 — Sakuu dataset audit and CE target (2026-12-09, open — needs the project lead)
+## D-0031 — Sakuu dataset audit and CE target (2026-12-09, approved by Carlos the same day)
 
 **Facts** (`docs/DATA_AUDIT_SAKUU.md`): 23 cells, 4 groups, 11 029 cycles; per-cycle CE has a
 robust SD of 0.16–0.64 pp against a median inefficiency of ≈ 0.15 pp, with a ≈ 24 h periodic
@@ -344,3 +344,22 @@ Before freezing: revise the mechanism using training/validation data only (e.g. 
 kinetics `k/(1 + K_i S)`, a second-order current step), or accept a negative result with the
 simple mechanism. Any revision must be documented here to avoid tuning the model to the
 generator.
+
+## D-0033 — Real-data benchmark design `phase4b-sakuu-forecast-v1` (2026-12-09, active)
+
+**Decision** (following Carlos's approval of D-0031). Primary target: capacity retention
+(trailing 9-cycle median, % of initial); secondary: 20-cycle cumulative inefficiency (pp).
+Forecast from K = 50 or 100 regular cycles to cycle 450 (or the cell's last cycle);
+leave-one-cell-out and leave-one-group-out; cell-level bootstrap intervals. Models:
+persistence, linear extrapolation, training-mean curve, ridge, autoregressive GRU, and
+BIRN-Physics (`FullCellFadeModel`: activation, baseline and rate-dependent fade, electrolyte
+consumption, two dry-out steps; 7 global parameters, 3 latent effects per cell fitted on the
+observed cycles only).
+
+**Choices made a priori and their limits.** Hyperparameters are fixed without tuning on
+held-out cells (every cell is a test cell in some fold); only crashes, timing and the
+training-cell loss were inspected before freezing. The mechanism has no voltage, impedance
+or temperature physics, and the design differences between groups are not inputs (they are
+not available per group); the per-cell latents must absorb them. Inefficiency for
+BIRN-Physics is derived from the fade curve plus a per-cell offset, not trained. Licence
+handling: D-0031 and the manifest (CC BY-NC article; no redistribution).

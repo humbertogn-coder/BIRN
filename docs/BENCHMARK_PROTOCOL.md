@@ -150,3 +150,39 @@ NARMA-10: `birn_n4`, `birn_n8_allinputs`, `gru4`, `gru16`, `node16`.
 
 **Reading.** For each BIRN variant and each baseline: clearly better / clearly worse / not
 distinguishable (difference of means vs sum of seed SDs, n = 3; descriptive only).
+
+## phase4b-sakuu-forecast-v1 (frozen 2026-12-09) — first real-data benchmark
+
+Config: `configs/phase4b_sakuu_forecast.json`. Script:
+`benchmarks/batteries/phase4b_sakuu_forecast.py`. Data: `data/processed/sakuu_cycles.csv`
+built by `benchmarks/batteries/sakuu_audit.py` (not in Git; see `docs/DATA_AUDIT_SAKUU.md`).
+
+**Question.** From the first K regular cycles of a held-out lithium-metal cell, how well can
+its capacity-retention trajectory and its smoothed coulombic inefficiency be forecast, and
+does a mechanism-structured BIRN-Physics model help compared with simple and neural
+baselines, within a design (leave-one-cell-out) and for an unseen design
+(leave-one-group-out)?
+
+**Targets** (both causal): retention = 100 × trailing 9-cycle median of `Q_d / Q_ref`
+(`Q_ref` = median of regular cycles 1–5); inefficiency = 100 × (1 − ΣQ_d/ΣQ_c) over the
+trailing 20 regular cycles (signed, never clipped). Formation cycle excluded.
+
+**Task.** K ∈ {50, 100}; forecast cycles K+1 … min(last cycle, 450). All 23 cells have at
+least 328 regular cycles, so no cell is dropped (no attrition). Metric: per-cell RMSE,
+macro-averaged; early (≤ 250) and late (> 250) segments reported.
+
+**Models and information.** All models see the same observed window and the nominal charge
+rate. Baselines: persistence, linear extrapolation, training-mean curve, ridge on five
+early-cycle features, autoregressive GRU (hidden 8, two seeds, inner validation on 4
+training cells). BIRN-Physics: `birn.physics.FullCellFadeModel`, global kinetics trained on
+the training cells' retention, per-cell latent effects fitted on the observed window only;
+inefficiency derived. Hyperparameters fixed a priori; no tuning on held-out cells.
+
+**Leakage controls.** Group- or cell-disjoint folds; scalers and curves from training cells
+only; causal smoothing; latent effects and offsets from cycles ≤ K (unit tests in
+`tests/test_sakuu_protocol.py`).
+
+**Statistics and verdict.** Cell-level bootstrap (5000 resamples) for the macro RMSE and for
+the paired difference BIRN-Physics − best baseline; "better"/"worse" only if the 95 % interval
+excludes zero. Leave-one-group-out has only four designs; cells within a group are
+near-replicates, so intervals understate design-level uncertainty.
