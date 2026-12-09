@@ -85,3 +85,221 @@ metadata and code repositories could not be checked or read. Nothing was added f
 
 **Rationale.** Master §8/§9.3: license, IP (TAMU/TEES), authorship and release require the
 researchers' approval.
+
+---
+
+## D-0009 — Amounts as the ODE state, fixed volumes (2026-12-08, active)
+
+**Decision.** The integrated state is the amount array `n` with shape `(N, m)`;
+concentrations are derived as `c = n / V`. Volumes are fixed (validated positive) in Phase 1.
+
+**Rationale.** Transport fluxes then cancel exactly in the network sum, so conservation is
+structural rather than an accuracy property, and unequal volumes need no special handling
+(master spec §4.1).
+
+**Consequences.** Variable-volume (fed-batch) and convective tank-to-tank flow require an
+additional volume balance and are deferred.
+
+## D-0010 — Physical-parameter core, parameterization outside (2026-12-08, active)
+
+**Decision.** `NetworkParameters` holds physical, already-constrained values. The balances
+never apply `softplus`; callers map raw values with `birn.positive` / `inverse_positive`.
+
+**Rationale.** Keeps balances testable against physical values and lets Phase 2 choose
+parameterizations (log, softplus with floor, bounded) without touching the physics.
+
+## D-0011 — Separate reactant orders and product coefficients (2026-12-08, active)
+
+**Decision.** `ReactionNetwork` stores `reactant_orders` and `product_coefficients`; the net
+matrix is derived. Reactions with zero net effect are rejected; `R = 0` (inert species) is
+allowed.
+
+**Rationale.** Catalytic steps such as `A + M_fast -> P + M_fast` need the catalyst in the
+rate law with zero net stoichiometry (master spec §4.2 motif).
+
+## D-0012 — Zero-safe mass-action evaluation (2026-12-08, active)
+
+**Decision.** Rates use `lax.integer_pow` over the static nonzero orders only (Python loop at
+trace time). No clipping of states anywhere.
+
+**Rationale.** `jnp.power(c, 0)` has a NaN derivative at `c = 0`; integer powers have finite
+derivatives and finite rates for slightly negative overshoot. Tested at `c = 0` and `c < 0`.
+
+**Consequences.** Trace cost grows with `R x m`; acceptable for small motifs. Revisit for
+large learned reaction sets.
+
+## D-0013 — Transport conventions (2026-12-08, active)
+
+**Decision.** Passive membranes are unordered unique pairs with flux `g (c_i - c_j)`; directed
+edges are ordered pairs with flux `g c_source`. Both may coexist as distinct mechanisms;
+representing one physical process twice is the modeller's responsibility. Implemented with
+scatter-add (`.at[].add`).
+
+## D-0014 — Throughflow semantics (2026-12-08, active)
+
+**Decision.** Each compartment may have external throughflow with `F_in = F_out = F_i`
+(constant-volume CSTR). No volumetric flow between compartments in Phase 1.
+
+## D-0015 — Solvers and failure behaviour (2026-12-08, active)
+
+**Decision.** `SolverConfig(method=...)` with `rk4` (fixed substeps per output interval,
+`lax.scan`) and Diffrax `tsit5` (default), `dopri5`, `kvaerno5` with PID control. Adaptive
+failures raise by default (`throw=True`); `throw=False` returns `success=False`.
+
+**Observation.** In the `A -> B` reference at `rtol=1e-10`, Kvaerno5 had a max error of
+`5.4e-9` vs `~1e-11` for Tsit5/Dopri5, and ~19x the run time per solve (1.6 ms vs 0.085 ms after compilation). Within tolerance;
+root-finder tolerances should be examined before Kvaerno5 is used for production work.
+
+## D-0016 — No Equinox modules in the core yet (2026-12-08, active)
+
+**Decision.** Static structure in frozen dataclasses (closed over by the vector field),
+parameters in `NamedTuple` pytrees. Equinox is installed only as a Diffrax dependency.
+
+**Rationale.** Fewer abstractions while the numerics are validated; revisit in Phase 2 if
+serialization or the `ReactorNetwork` estimator API benefits from `eqx.Module`.
+
+## D-0017 — Modules added beyond the master structure (2026-12-08, active)
+
+**Decision.** `src/birn/motifs.py` (reference chemistries) and `src/birn/provenance.py`
+(run manifests). `encoding.py`, `readout.py`, `network.py`, `training.py`, `metrics.py` are
+not created until Phase 2 needs them.
+
+## D-0018 — Precision policy (2026-12-08, active)
+
+**Decision.** The library never enables float64 on import. Tests (`tests/conftest.py`) and
+reference examples enable `jax_enable_x64` explicitly.
+
+## D-0019 — Test corrections after the first run (2026-12-08, closed)
+
+The first full run had 71 passed, 3 failed. All three were test-construction or
+documentation errors, not engine errors; each was fixed with the justification below and
+the predeclared tolerances were **not** loosened.
+
+1. `positive(raw, floor)` was documented as strictly `> floor`. In float64,
+   `1e-3 + softplus(-50)` rounds to `1e-3`. Docstring and test changed to `>= floor`.
+2. RK4 observed-order test used 8/16/32 substeps (`h k` up to 0.375) and measured 4.23 and
+   4.11 (pre-asymptotic, converging to 4 from above). The test now uses 16/32/64 substeps
+   (`h k <= 0.19`); the band [3.8, 4.2] is unchanged.
+3. CSTR steady-state check at `t = 30`: species B relaxes with rate `F/V = 0.25`, so the
+   residual transient `e^{-7.5} = 5.5e-4` was exactly the observed gap (the analytic
+   transient itself matched). Horizon extended to `t = 150`.
+
+---
+
+## D-0020 — Adaptive integration for training (2026-12-08, active)
+
+**Decision.** `StaticReactorModel` and `SequenceReactorModel` integrate with Tsit5
+(`rtol 1e-6`, `atol 1e-8`, `max_steps 4096`, `throw=False`); a failed solve yields NaN
+outputs, which `birn.training.fit` records as a failure and stops on.
+
+**Evidence.** In a validation-only calibration run (XOR, lr 0.03), fixed-step RK4
+(`dt = 0.125`) produced a NaN loss at step 352. Rate constants stayed below ~10, but the
+learned encoder raised the initial dose of `A` from 1.6 to 6.8, so the effective rate of the
+catalytic step `k₄ A M_fast` reached ~56 and `dt·λ ≈ 7` exceeded the RK4 stability limit
+(~2.8). With the same parameters Tsit5 gave finite results; RK4 already differed from it by
+1.9e-2 before diverging.
+
+**Consequences.** Training is slower: static ~44 ms/step vs ~15 ms with RK4; sequence
+~80 ms/step (window 80, batch 8) vs ~50 ms with RK4 (window 150, batch 16). Fixed-step RK4
+remains for transparent tests only. Bounded parameterizations that guarantee explicit
+stability are a possible alternative, not implemented.
+
+## D-0021 — Phase 2 model design (2026-12-08, active)
+
+**Decision.** Inputs set the initial (static) or feed (sequence) concentration of species
+`A` through a nonnegative linear encoder plus nonnegative bias; other species start at zero
+and are not fed. Linear readout over all concentrations. No trainable initial state; volumes
+fixed at 1; sequence flows trainable. Equations in `docs/MATHEMATICS.md` §8.
+
+**Rationale.** Master spec §4.4: nonnegative encoding, weak shared readout so that the
+reactor core's contribution is visible, linear-motif ablation with identical parameter count.
+
+## D-0022 — Broadcasting bug in reference baselines (2026-12-08, closed)
+
+**Problem.** scikit-learn `Ridge.predict` returned `(n,)` predictions that broadcast against
+`(n, 1)` targets inside the metrics, yielding meaningless values (ridge on 10 lags: NRMSE
+1.41 on the delay task, which it solves exactly). Detected from that implausible value
+during the `phase2-pilot-v1` run, before any BIRN test result was seen.
+
+**Fix.** All metrics now raise on shape mismatch (regression test added); reference
+predictions are reshaped; `--part references` recomputed only the non-trained baselines
+(commit `4f0e11d`). Trained-model metrics were unaffected: their outputs already had shape
+`(n, 1)`. The experiment definition did not change.
+
+## D-0023 — Baselines from existing libraries (2026-12-08, active)
+
+**Decision.** Linear references use scikit-learn (`LogisticRegression`, `Ridge`); MLP and GRU
+use Equinox modules, split into array pytrees so they share `birn.training.fit` with the
+reactor models. They live in `birn.baselines` (tested) rather than `benchmarks/baselines/`.
+`equinox` becomes a direct dependency; `scikit-learn` a dev dependency, imported lazily by
+`birn.tasks.friedman1`.
+
+## D-0024 — Estimator API deferred (2026-12-08, active)
+
+**Decision.** The scikit-learn-like `ReactorNetwork` wrapper (master spec §8) is deferred;
+Phase 2 delivers the functional core (`StaticReactorModel`, `SequenceReactorModel`, `fit`).
+
+**Rationale.** The pilot showed that design choices that would be frozen into a public API
+(solver, encoding, concentration scale, topology) are still open scientific questions.
+Wrapping them now would create churn. Revisit after Phase 3.
+
+---
+
+## D-0025 — Multiple input species and input scale (2026-12-08, active)
+
+**Decision.** `StaticReactorModel` and `SequenceReactorModel` accept `input_species` as one
+name or a tuple (encoder shape `(n_inputs, N·k)`) and an `input_scale` that multiplies the
+initial encoder range and bias. Defaults reproduce Phase 2 bit for bit (verified for seeds
+0–2: parameters and outputs identical to commit `3136254`).
+
+**Rationale.** Needed for the monolithic control (inputs into 4 of 16 species) and to test
+the concentration-scale hypothesis from Phase 2.
+
+## D-0026 — Monolithic control network design (2026-12-08, active)
+
+**Decision.** `motifs.random_conversion_network(n, n_conversions, n_catalytic, seed)`: a
+conversion ring over all species (every species produced and consumed), further random
+first-order conversions, and random catalytic steps `X_i + X_c → X_j + X_c`. Phase 3 uses 16
+species, 4 catalytic steps and a total number of reactions equal to BIRN's kinetic
+parameter count (static 40 = 24 rates + 16 conductances; sequence 36 = 24 + 12), one fixed
+structure seed.
+
+**Rationale.** By the proposition in `docs/MATHEMATICS.md` §9 an equal-volume compartment
+network *is* a structured monolithic network, so the informative control is an
+*unstructured* network matched in states, reactions and number of nonlinear steps.
+**Limitation:** a single random structure; structure variability is not sampled.
+
+## D-0027 — Neural ODE baseline (2026-12-08, active)
+
+**Decision.** Generic continuous-time baselines in `birn.baselines`: static
+`z(0) = E x + b`, `dz/dt = MLP(z)`, `y = W z(T)`; sequence `dz/dt = MLP([z, u_n])` per
+interval from `z = 0`. Tanh MLP of width 16, state 16 (matched to BIRN N = 4), same adaptive
+solver policy. Parameter counts are larger than BIRN (737 static, 577 sequence vs 101/65)
+and are reported. For the solver check, trained Equinox parameters are transplanted into the
+check model's tree structure because the solver is static tree metadata.
+
+## D-0028 — Resumable Phase 3 runs (2026-12-08, active)
+
+**Problem.** The cloud machine restarted about one minute after `phase3-comparison-v1` was
+launched (17:34 local), killing both processes after a single training run.
+
+**Decision.** The Phase 3 script stores the parameters of every learning-rate-selection run
+and skips already recorded runs with `--resume`; reference rows are not duplicated. The
+experiment definition is unchanged. Tested by killing a smoke run after 12 runs and resuming
+(31 expected rows, no duplicates). The full run was restarted from scratch at the resulting
+commit; the partial results of the killed run were discarded.
+
+## D-0029 — Variable projection as the default BIRN training procedure (2026-12-09, active)
+
+**Decision.** Future BIRN experiments train kinetics/transport/flows/encoder by gradient
+with the readout solved in closed form at every step (`docs/MATHEMATICS.md` §10), and refit
+the readout on the training split with α chosen on validation.
+
+**Evidence.** `phase3b-quickfix-v1`: Friedman #1 R² 0.722 → 0.953 and NARMA-10 NRMSE
+0.684 → 0.498 at N = 4 (same data, states and budget).
+
+**Consequences.** (1) Comparisons are only fair if every gradient-trained baseline also gets
+a closed-form readout; Phase 3b did not do this. (2) Future protocols set a minimum ridge α
+(validation chose α = 1e-8 in several runs, which made individual predictions sensitive to
+solver tolerance, up to 8e-2, although metrics changed by ≤ 1.5e-4). (3) Training time per
+step rises because validation refits the readout on the full training split.
