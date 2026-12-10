@@ -1,26 +1,291 @@
 # Status
 
-_Last updated: 2026-12-08 (Phase 0 scaffold)._
+_Last updated: 2026-12-09 — public Li-metal dataset audited; BIRN-Physics go/no-go drafted (not run)._
 
-## Current phase
+## Summary
 
-Phase 0 — setup. Repository skeleton, packaging, CI definition and project documents created
-in the cloud workspace. No numerical code yet.
+| Phase | State |
+|---|---|
+| 0 — Setup and prior art | Partially complete: repository, packaging, docs, CI file, local clone with GitHub remote configured. **Open:** first push (Carlos), literature verification, public data audit, Windows install check. |
+| 1 — Mathematical core | Implemented and verified on Linux (Python 3.12/3.13) and native Windows 11 (Python 3.12). **Open:** tanks-in-series convection, additional kinetics. |
+| 2 — Trainable fixed networks | Static and sequence reactor models, training loop, baselines, frozen pilot run. **Gate passed** (low bar: beat trivial baselines). BIRN is clearly weaker than MLP/GRU and than linear lag regression on temporal tasks. **Open:** estimator-style API. |
+| 3 — Topology and comparison | Matched-budget comparison, long-budget check and fixed-kinetics screening completed (`phase3-comparison-v1`). **Gate (reporting) met.** H2 not supported in this setting; coupling between compartments did not help and sometimes hurt. |
+| 3b — Quick fixes | Variable-projection training (closed-form readout) transformed BIRN: Friedman R² 0.72 → 0.95, NARMA-10 NRMSE 0.68 → 0.50 (N = 4) and 0.42 (N = 8). Feeding inputs to all species added nothing. **Caveat:** baselines were not given the same closed-form readout. |
+| 3c — Fair re-comparison | All models trained with variable projection. BIRN ≈ Neural ODE and slightly better than MLP-16 on Friedman #1 (task at its noise ceiling); on NARMA-10 BIRN beats the parameter-matched GRU-4 but GRU-16 is >10× better (0.036 vs 0.42). The 3b advantage over baselines was mostly the training procedure. |
+| 4 — CE benchmark | **Data audit done** (`docs/DATA_AUDIT_SAKUU.md`): per-cycle CE in the public dataset is noise-dominated (≈ 24 h periodic fluctuation, noise ≈ 2.5× the inefficiency); target definition must change (D-0031, awaiting approval). Licence not verified. No model has been trained on real data. |
+| 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
+| 5+ | Not started. |
 
-## Environment inspected (2026-12-08)
+No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
+
+## Environment
 
 | Item | Finding |
 |---|---|
 | Agent workspace | Linux cloud VM, 2 CPU cores, 7.8 GiB RAM, no GPU, Python 3.13.18 |
-| Carlos's computer | Windows x64 (device `humbertogn`); Anaconda present; no folder connected to the session |
-| GitHub | Not linked to the session; `gh` not authenticated; no remote configured |
-| JAX stack | jax/jaxlib 0.12.1, diffrax 0.7.2, equinox 0.13.8, optax 0.2.9 — import, solve and `jax.grad` smoke test passed on CPU |
-| Python constraint | JAX 0.12.1 requires Python >= 3.12; Windows CPU wheel exists for cp312 (D-0003) |
-| Web access | Not available in this session — literature and dataset checks deferred (D-0007) |
+| Carlos's computer | Windows x64; repository at `C:\Users\humbe\OneDrive\Documents\Claude\BIRN` with `origin = https://github.com/humbertogn-coder/BIRN.git` (empty remote, no push yet; visibility unverified — possibly public) |
+| GitHub | Not linked to the agent session; pushes are done by Carlos |
+| JAX stack | jax/jaxlib 0.12.1, diffrax 0.7.2, equinox 0.13.8, optax 0.2.9; scikit-learn 1.9.1 (dev) |
+| Python constraint | JAX 0.12.1 requires Python >= 3.12 (D-0003) |
+| Web access | Not available — literature and dataset checks deferred (D-0007) |
 
-## Open items
+## Phase 1 — mathematical core (unchanged since 2026-12-08)
 
-- Create private GitHub repository `BIRN` and push (requires Carlos).
-- Verify literature references and run the prior-art search.
-- Audit the public Li-metal dataset (OSF 5DQWG): licence, fields, cycle accounting.
-- Confirm a clean install on Carlos's Windows/Anaconda machine.
+All Phase 1 checks pass (analytic errors 1e-11–1e-16, RK4 order → 4, moiety drift
+≤ 1.8e-15, open-system balance 1.4e-15, autodiff vs FD 4.9e-8). Full table and negative
+results: see Git history of this file at commit `22d9482` and `docs/MATHEMATICS.md` §1–7.
+Key caveat retained: **conservation is not accuracy** (any Runge–Kutta method conserves
+linear invariants at any step size).
+
+**Windows check (2026-12-08, Carlos's machine):** Windows 11 (10.0.26200), Python 3.12.16,
+jax/jaxlib 0.12.1 CPU, clean tree at `22d9482`; pytest recorded 74 tests with no failures;
+`examples/phase1_reference_checks.py` reproduced 61 of 63 metrics bit-for-bit versus Linux,
+the other two (Tsit5 `A -> B` max errors, 7.887e-12) differ in the last bit (1.1e-16).
+
+## Phase 2 — pilot results (`phase2-pilot-v1`)
+
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; config `configs/phase2_pilot.json`, frozen in commit
+`01b179e` before any test evaluation. Training runs at `01b179e`; reference baselines
+recomputed at `4f0e11d` after a bug fix (D-0022). Outputs: `artifacts/phase2/`
+(`summary.json`, per-run `results_*.json` with histories, `phase2_pilot_results.png`).
+0 failed runs out of 70 trained models (40 BIRN; learning-rate grid included). Test metrics, mean ± SD over 3 seeds:
+
+| Task (metric) | BIRN | BIRN-Linear | Neural baseline | Linear reference | Trivial |
+|---|---|---|---|---|---|
+| XOR (accuracy ↑) | **0.825 ± 0.001** | 0.498 ± 0.006 | MLP-16 0.985 ± 0.001 | logistic 0.557 | majority 0.494 |
+| Friedman #1 (R² ↑) | 0.722 ± 0.021 | 0.713 ± 0.001 | MLP-16 0.932 ± 0.005 | ridge 0.710 | mean −0.007 |
+| Delay-3 (NRMSE ↓) | 0.575 ± 0.016 | 0.664 ± 0.012 | GRU-4 0.039 ± 0.001; GRU-16 0.011 ± 0.001 | ridge 10 lags 0.003 | mean 1.000 |
+| NARMA-10 (NRMSE ↓) | 0.684 ± 0.015 | 0.700 ± 0.005 | GRU-4 0.566 ± 0.010; GRU-16 0.331 ± 0.026 | ridge 10 lags 0.599 | mean 1.003 |
+
+Parameters: BIRN/BIRN-Linear 69 (XOR), 101 (Friedman), 65 (sequence); MLP-16 65/193;
+GRU-4 81; GRU-16 897. Mean training time per run: BIRN 67–163 s, MLP/GRU 3–4 s
+(~20–50× cheaper). Solver check (same parameters, Tsit5 rtol 1e-9): max output difference
+3.1e-5 (static) and 2.7e-6 (sequence); no metric changed in the reported digits.
+
+**Gate (pre-registered):** passed — BIRN beats the trivial baseline on all four tasks.
+
+### Interpretation (pilot scale; 3 seeds; short budgets)
+
+- **H1, weak form — supported at toy scale.** The kinetics supply learnable nonlinearity:
+  on XOR the linear-motif ablation stays at chance (0.498) while BIRN reaches 0.825 with the
+  same parameter count, encoder and readout.
+- **But the nonlinearity is weak.** On Friedman #1, BIRN (0.722) ≈ BIRN-Linear (0.713) ≈
+  ridge (0.710); the MLP reaches 0.932. Consistent with the near-linear behaviour of
+  mass-action networks at small concentrations (`docs/MATHEMATICS.md` §8).
+- **Temporal tasks: BIRN learns, but poorly.** It beats the mean predictor, and the
+  nonlinear motif helps on Delay-3 (0.575 vs 0.664), but a ridge on 10 input lags solves
+  Delay-3 exactly (0.003) and beats BIRN on NARMA-10 (0.599 vs 0.684); a parameter-matched
+  GRU-4 is far better on both. A chain of 4 CSTRs has smooth, fading memory kernels and
+  represents a sharp delay poorly.
+- **Optimization was not finished.** Best validation steps for BIRN were often near the end
+  of the budget (e.g. XOR 1050–1250 of 1500), so these are budget-limited results, not
+  capacity limits. Equal budgets were applied to all models.
+- **Cost.** Adaptive integration makes BIRN training ~20–50× slower than MLP/GRU here.
+
+### Negative results and limitations found in Phase 2
+
+- Fixed-step RK4 diverged during training because learned doses made the system stiff
+  (NaN at step 352 in calibration); training now uses adaptive Tsit5 (D-0020).
+- At initialization the nonlinear motif is nearly affine (relative deviation 2.7e-4–5.9e-4).
+- A broadcasting bug made the first reference-baseline numbers wrong; found from an
+  implausible value, fixed with shape-checked metrics (D-0022).
+- Pilot limitations: one topology per setting, N = 4, small LR grid, three seeds, budgets
+  set from validation-only calibration for wall-time reasons.
+
+## Phase 3 — comparison results (`phase3-comparison-v1`)
+
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; config frozen at `743d018`; run restarted from
+scratch at `7756a14` after a machine restart (D-0028). Outputs: `artifacts/phase3/`
+(`summary.json`, `results_*.json`, `phase3_comparison.png`). 0 failed runs; solver check
+max output difference 2e-7 (sequence), 4.6e-5 (static, Neural ODE); largest metric change 6.6e-08. Test metrics, mean ± SD over 3 seeds.
+
+**Trained models** (same budget as Phase 2; Friedman #1 R² ↑, NARMA-10 NRMSE ↓):
+
+| Variant | States | Params (F / N) | Friedman R² | NARMA-10 NRMSE | Mean train time (F / N) |
+|---|---|---|---|---|---|
+| `birn_n4` (Phase 2 design) | 16 | 101 / 65 | 0.722 ± 0.021 | 0.684 ± 0.015 | 50 / 112 s |
+| `birn_n4` with 2× steps | 16 | 101 / 65 | 0.752 ± 0.036 | 0.640 ± 0.036 | 106 / 159 s |
+| `birn_n4_disconnected` | 16 | 85 / 53 | **0.842 ± 0.034** | 0.680 ± 0.011 | 46 / 103 s |
+| `birn_n1` | 4 | 22 / 14 | 0.712 ± 0.001 | 0.701 ± 0.017 | 21 / 56 s |
+| `birn_n8` | 32 | 201 / 133 | 0.800 ± 0.002 | 0.611 ± 0.037 | 116 / 149 s |
+| `birn_n4_scale4` | 16 | 101 / 65 | 0.725 ± 0.020 | 0.659 ± 0.013 | 57 / 123 s |
+| `mono16` (unstructured CRN) | 16 | 101 / 62 | 0.727 ± 0.016 | 0.644 ± 0.038 | 99 / 149 s |
+| `node16` (Neural ODE) | 16 | 737 / 577 | 0.923 ± 0.001 | 0.556 ± 0.044 | 386 / 137 s |
+| `mlp` / `gru4` / `gru16` | — | 193 / 81 / 897 | 0.932 ± 0.005 | 0.566 ± 0.010 / 0.331 ± 0.026 | 3 / 2–3 s |
+| references | — | — | ridge 0.710; mean −0.007 | ridge 10 lags 0.599; mean 1.003 | — |
+
+**Fixed random kinetics + closed-form ridge readout (reservoir screening):**
+
+| Config | Friedman R² | NARMA-10 NRMSE |
+|---|---|---|
+| N = 1 / 4 / 8 / 16 / 32 (default topology) | 0.28 / 0.43 / 0.64 / 0.74 / 0.81 | 0.74 / 0.57 / 0.52 / 0.48 / **0.46** |
+| N = 8: none / chain / ring / complete transport | 0.64 / 0.63 / 0.64 / **0.45** | 0.53 / 0.52 / 0.52 / **0.78** |
+| N = 8: rates k = 1 / [0.01, 100]; 4× input scale | 0.63 / 0.64; 0.64 | 0.51 / 0.53; 0.53 |
+| N = 8: linear-only motif | 0.63 | 0.52 |
+
+**Pre-declared readings** (clearly better = difference of means > sum of SDs, n = 3):
+
+| Reading | Friedman #1 | NARMA-10 |
+|---|---|---|
+| `birn_n4` better than `mono16`, disconnected, N = 1 (H2) | no (disconnected is clearly **better** than connected) | no |
+| N = 8 better than N = 4 | **yes** (+0.078) | **yes** (−0.073) |
+| 4× input scale better | no (+0.003) | no (−0.024) |
+| 2× budget better | not clearly (+0.031 vs margin 0.057) | not clearly (−0.044 vs 0.051) |
+| `birn_n4` vs Neural ODE (16 states) | Neural ODE clearly better | Neural ODE clearly better |
+
+### Interpretation
+
+- **H2 (compartmentalization helps) is not supported here.** At equal states and reactions,
+  the compartment network is no better than an unstructured monolithic network, and on
+  Friedman #1 the *disconnected* compartments are clearly better than the connected ring.
+  Consistent with `docs/MATHEMATICS.md` §9: compartments are a prior, and this prior
+  (linear coupling of identical motifs) did not match these tasks.
+- **Transport mixes and homogenizes.** Complete coupling was the worst topology in both
+  reservoir screenings; strong exchange makes compartments similar, so their concentrations
+  carry redundant information.
+- **Input bottleneck.** With one input species per compartment, an N-compartment network
+  receives only N nonnegative combinations of the inputs. On Friedman #1 (10 inputs) the
+  fixed-kinetics R² rises monotonically with N, and the linear-motif reservoir with N = 8
+  (0.63) is below ridge on the raw inputs (0.71), which is only possible if information is
+  lost at the input. More states/inputs (N = 8, 32) helped in every setting.
+- **Concentration scale was not the bottleneck.** 4× initial input concentrations changed
+  nothing beyond seed noise, in training and in the reservoir. The Phase 2 hypothesis
+  (near-linearity at low concentration limits learning) is not supported as stated.
+- **Gradient training is the weak link for the temporal task.** A random chemical reservoir
+  with a closed-form readout beat every gradient-trained BIRN on NARMA-10 at equal size
+  (N = 4: 0.567 vs 0.684) and, at N ≥ 16, beat ridge on lags, GRU-4 and the Neural ODE. The
+  readout and kinetics trained jointly by Adam on 80-step windows for 1 200 steps did not
+  reach even the optimal readout of the untrained network. On Friedman #1, training did help
+  (N = 4: 0.72 trained vs 0.43 fixed), mainly by learning the encoder.
+- **Chemistry vs generic dynamics.** A Neural ODE with the same 16 states reached R² 0.92
+  and NRMSE 0.56 (with 7–9× more parameters); the mass-action/positivity constraints, not the
+  continuous-time formulation, limit BIRN-General on these generic tasks.
+- **Cost.** BIRN and Neural ODE training are 7–130× slower than MLP/GRU (21–386 s vs
+  2–3 s per run); the reservoir readout costs seconds.
+
+### Limitations of Phase 3
+
+One random structure for `mono16`; three seeds; one budget per model family (the 2× check
+only for `birn_n4`); reservoir readouts are closed-form while trained readouts are not, so
+"reservoir beats trained" compares training procedures as much as models; only two tasks.
+
+## Phase 3b — quick fixes (`phase3b-quickfix-v1`)
+
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; frozen at `d613378` before any test evaluation
+(validation-only calibration disclosed). Outputs: `artifacts/phase3b/` (`summary.json`,
+`results_*.json`, `phase3b_quickfix.png`). 0 failed runs. Phase 3 rows are reused (same data
+and deterministic code). Test metrics, mean ± SD over 3 seeds:
+
+| Variant | Params (F / N) | Friedman R² ↑ | NARMA-10 NRMSE ↓ | Train time (F / N) |
+|---|---|---|---|---|
+| Phase 3 `birn_n4` (Adam readout) | 101 / 65 | 0.722 ± 0.021 | 0.684 ± 0.015 | 50 / 112 s |
+| `n4_adam_allinputs` (input fix only) | 233 / 89 | 0.711 ± 0.001 | 0.661 ± 0.043 | 75 / 112 s |
+| `n4_varpro` (training fix only) | 101 / 65 | **0.953 ± 0.001** | **0.498 ± 0.013** | 138 / 113 s |
+| `n4_varpro_allinputs` (both) | 233 / 89 | 0.953 ± 0.003 | 0.499 ± 0.004 | 135 / 113 s |
+| `n4disc_varpro_allinputs` (no transport) | 217 / 77 | 0.950 ± 0.002 | 0.554 ± 0.014 | 75 / 99 s |
+| `n8_varpro_allinputs` | 465 / 181 | **0.953 ± 0.001** | **0.416 ± 0.013** | 248 / 185 s |
+| reservoir, all-species inputs, N = 4 / 8 / 32 | — | 0.65 / 0.71 / 0.80 | 0.57 / 0.53 / 0.46 | 5–10 s |
+| Phase 3 MLP-16 / Neural ODE-16 | 193 / 737 | 0.932 / 0.923 | — / 0.556 | 3 / 386 s |
+| Phase 3 GRU-4 / GRU-16 | 81 / 897 | — | 0.566 / **0.331** | 2–3 s |
+
+Parameter counts of variable-projection models include the readout, which is re-solved in
+closed form rather than trained. Friedman #1 has noise variance 1 against a total target
+variance of ≈ 24, so R² cannot exceed ≈ 0.96.
+
+**Readings** (pre-declared heuristic): training fix clearly better than Phase 3 on both
+tasks (+0.231 R², −0.185 NRMSE); input fix not clearly different with Adam or with
+variable projection. Every variable-projection variant is clearly better than the Phase 3
+MLP and Neural ODE on Friedman #1; on NARMA-10 the connected N = 4 and N = 8 variants are
+clearly better than GRU-4 and the Neural ODE, and no variant reaches GRU-16.
+
+**Solver sensitivity.** With the tight check solver, metrics changed by at most 1.1e-5 (R²)
+and 1.5e-4 (NRMSE); individual predictions changed by up to 8e-2 when validation selected a
+very small ridge penalty (α = 1e-8), i.e. near-collinear features amplify solver error.
+Readouts should keep a minimum α in future protocols.
+
+### Interpretation
+
+- **Phase 3's main weakness was the training procedure, not the chemistry.** Solving the
+  linear readout exactly at every step (variable projection, `docs/MATHEMATICS.md` §10) and
+  training only the kinetics, transport, flows and encoder by gradient lifted BIRN from
+  linear-regression level to near the noise ceiling on Friedman #1 and from worse-than-GRU-4
+  to between GRU-4 and GRU-16 on NARMA-10, with the same states and data.
+- **The input bottleneck mattered much less than expected** once training was fixed
+  (all-species inputs ≈ A-only inputs). Its large effect in the Phase 3 reservoir screening
+  came with a random, untrained encoder.
+- **Coupling is task dependent.** With proper training, disconnected compartments are as
+  good on the static task but clearly worse on NARMA-10 (0.554 vs 0.498): the directed chain
+  of CSTRs provides useful memory. Phase 3's "coupling does not help" was confounded by poor
+  training.
+- **Fairness caveat (important).** The MLP, GRU and Neural ODE baselines were trained in
+  Phase 3 with Adam-trained readouts. They were **not** given the closed-form readout, which
+  is known to help neural networks too. "BIRN beats MLP/Neural ODE" is therefore not yet an
+  equal-procedure comparison; the next experiment must apply variable projection (or an
+  equivalent closed-form last layer) to every gradient-trained baseline.
+- **Cost.** Variable-projection BIRN takes 75–250 s per run versus 2–3 s for MLP/GRU.
+
+## Phase 3c — fair re-comparison (`phase3c-fair-v1`)
+
+Protocol: `docs/BENCHMARK_PROTOCOL.md`; frozen at `27d7177`. Every model trained with
+variable projection and evaluated with the same closed-form readout (minimum λ = 1e-5·n).
+Outputs: `artifacts/phase3c/`. 0 failed runs; solver check: metric change ≤ 2.7e-6, output
+change ≤ 6.3e-4 (the minimum penalty removed the Phase 3b sensitivity). Test metrics, mean
+± SD over 3 seeds; parameters include the readout:
+
+| Model | Params | Friedman R² ↑ | Params | NARMA-10 NRMSE ↓ | Train time (F / N) |
+|---|---|---|---|---|---|
+| BIRN N = 4 | 101 | **0.952 ± 0.002** | 65 | 0.519 ± 0.027 | 138 / 119 s |
+| BIRN N = 8, all-species inputs | 465 | **0.953 ± 0.001** | 181 | 0.422 ± 0.007 | 267 / 218 s |
+| MLP-16 | 193 | 0.943 ± 0.003 | — | — | 4 s |
+| Neural ODE-16 | 737 | 0.950 ± 0.004 | 577 | 0.620 ± 0.409 (0.50 / 0.28 / 1.08) | 39 / 119 s |
+| GRU-4 | — | — | 81 | 0.551 ± 0.002 | 6 s |
+| GRU-16 | — | — | 897 | **0.036 ± 0.001** | 7 s |
+
+For reference, with Adam-trained readouts (Phase 3): MLP-16 0.932, Neural ODE 0.923 / 0.556,
+GRU-4 0.566, GRU-16 0.331, BIRN N4 0.722 / 0.684.
+
+**Verdicts** (difference of means vs sum of SDs): Friedman #1 — both BIRN variants clearly
+better than MLP-16 (+0.009 to +0.010), not distinguishable from the Neural ODE. NARMA-10 —
+both BIRN variants clearly better than GRU-4 (+0.032, +0.129), clearly worse than GRU-16
+(−0.48, −0.39), not distinguishable from the Neural ODE (which was unstable across seeds).
+
+### Interpretation
+
+- **Variable projection helps every model, not only BIRN.** GRU-16 improved from 0.331 to
+  0.036 and the Neural ODE on Friedman from 0.923 to 0.950. The Phase 3b statement "BIRN
+  beats MLP/Neural ODE" was mostly a training-procedure asymmetry; it is withdrawn.
+- **Friedman #1 no longer discriminates.** All models are within 0.01 of each other and of
+  the noise ceiling (≈ 0.96). BIRN reaches it with the fewest parameters (101), which is a
+  modest, task-specific parameter-efficiency observation, not evidence of a general advantage.
+- **On the temporal task BIRN is competitive only at very small size.** It beats a
+  parameter-matched GRU (65 vs 81 parameters), but a 16-unit GRU is more than 10× more
+  accurate and 30× cheaper to train. Whether BIRN keeps up when *parameter-matched at larger
+  sizes* (≈ 180–900 parameters) was not tested.
+- **Conclusion for BIRN-General.** With equal training, BIRN is a valid but not a superior
+  generic learner on these tasks, at a 20–40× higher training cost. Its case must rest on
+  properties generic networks lack — conservation, positivity, interpretable reaction states,
+  mechanistic priors — i.e. on BIRN-Physics, as anticipated in the initial assessment.
+
+## Phase 4 — public data audit (2026-12-09)
+
+See `docs/DATA_AUDIT_SAKUU.md`. Key numbers: 23 cells / 4 groups / 11 029 cycles; capacities
+3.7 mAh, 0.31 Ah and 0.91 Ah; per-cycle CE robust SD 0.16–0.64 pp vs median inefficiency
+≈ 0.15 pp; dominant fluctuation period 22–24 h (or its harmonic) in all cells; 20-cycle
+cumulative CE noise ≈ 0.05 pp; summary and time-series files agree exactly.
+
+## Open items (next steps, in order)
+
+0. **Carlos:** (a) read the licence on the OSF page / data article and record it in the
+   manifest; (b) approve or change the proposed target (D-0031); (c) decide whether the
+   synthetic go/no-go (D-0032) should be finished with a revised mechanism.
+
+1. Carlos: make the GitHub repository private (or approve a sanitized master spec), push
+   `main`, `feat/reactor-core`, `feat/trainable-networks`; open PRs; first CI run.
+2. Carlos: on `feat/trainable-networks`, `pip install -e ".[dev]"` (adds scikit-learn) and `pytest -q` (95 tests).
+3. With web access: verify `docs/LITERATURE.md`, prior-art search, audit OSF 5DQWG.
+4. Optional, if BIRN-General is pursued: parameter-matched scaling study (BIRN N = 8/16/32
+   vs GRU of equal parameter count) on NARMA-10 and a harder memory task.
+5. Recommended go/no-go before the CE benchmark: synthetic data from a known
+   SEI/inactive-Li reaction mechanism (or authorized kMC); test whether BIRN-Physics beats a
+   GRU with few trajectories and under extrapolation, where it should have a structural
+   advantage. BIRN-General alone is unlikely to compete with GRU/Neural ODE on generic tasks.
