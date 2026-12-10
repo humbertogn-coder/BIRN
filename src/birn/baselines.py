@@ -26,9 +26,12 @@ __all__ = [
     "MLPFeatures",
     "NeuralODESequence",
     "NeuralODEStatic",
+    "esn_features",
+    "lag_product_features",
     "lagged_inputs",
     "make_gru",
     "make_gru_forecaster",
+    "make_linear_ssm",
     "make_mlp",
     "make_mlp_features",
     "make_neural_ode_sequence",
@@ -116,6 +119,79 @@ def lagged_inputs(u: np.ndarray, lags: int) -> np.ndarray:
     for k in range(lags):
         out[k:, k * width : (k + 1) * width] = u[: length - k]
     return out
+
+
+def lag_product_features(u: np.ndarray, lags: int) -> np.ndarray:
+    """Second-order Volterra features: the ``lags`` most recent inputs and all their pairwise
+    products (``lags + lags (lags + 1) / 2`` columns). Scalar input sequence of shape ``(T, 1)``.
+    """
+    linear = lagged_inputs(u, lags)
+    if linear.shape[1] != lags:
+        raise ValueError("lag_product_features expects a scalar input sequence of shape (T, 1)")
+    rows, cols = np.triu_indices(lags)
+    return np.concatenate([linear, linear[:, rows] * linear[:, cols]], axis=1)
+
+
+def esn_features(seed: int, inputs: np.ndarray, n_units: int = 32, radius: float = 0.9):
+    """Fixed random tanh echo state network (same construction as ``explore-reactor-zoo-v1``).
+
+    Recurrent weights are standard normal rescaled to spectral radius ``radius``; input
+    weights ``U[-1, 1]``, biases ``U[-0.5, 0.5]``. Returns states of shape ``(T, n_units)``.
+    """
+    rng = np.random.default_rng(seed)
+    w = rng.standard_normal((n_units, n_units))
+    w *= radius / np.max(np.abs(np.linalg.eigvals(w)))
+    w_in, bias = rng.uniform(-1, 1, n_units), rng.uniform(-0.5, 0.5, n_units)
+    h = np.zeros(n_units)
+    out = np.zeros((inputs.shape[0], n_units))
+    for i, u in enumerate(np.asarray(inputs)[:, 0]):
+        h = np.tanh(w @ h + w_in * u + bias)
+        out[i] = h
+    return out
+
+
+def make_linear_ssm(key: jax.Array, n_states: int, kind: str = "diagonal"):
+    """Trainable linear state-space model ``x[j] = A x[j-1] + b u[j]`` read out linearly.
+
+    ``kind="diagonal"``: ``A = diag(sigmoid(raw_pole))`` with poles initialised at
+    ``exp(-1 / tau)``, ``tau`` log-uniform in ``[0.5, 60]`` (the unconstrained-gain twin of a
+    tank bank). ``kind="dense"``: full ``A`` initialised standard normal and rescaled to
+    spectral radius 0.9, without any stability constraint during training.
+    Returns ``(params, features)`` with ``features(params, inputs) -> (T, n_states)`` for
+    inputs of shape ``(T, 1)``.
+    """
+    k_a, k_b = jax.random.split(key)
+    gain = jax.random.normal(k_b, (n_states,))
+    if kind == "diagonal":
+        tau = jnp.exp(jax.random.uniform(k_a, (n_states,)) * np.log(60.0 / 0.5)) * 0.5
+        pole = jnp.exp(-1.0 / tau)
+        params = {"raw_pole": jnp.log(pole) - jnp.log1p(-pole), "gain": gain}
+
+        def transition(params):
+            return jnp.diag(jax.nn.sigmoid(params["raw_pole"]))
+
+    elif kind == "dense":
+        a = np.array(jax.random.normal(k_a, (n_states, n_states)))
+        a *= 0.9 / np.max(np.abs(np.linalg.eigvals(a)))
+        params = {"matrix": jnp.asarray(a), "gain": gain}
+
+        def transition(params):
+            return params["matrix"]
+
+    else:
+        raise ValueError(f"unknown kind {kind!r}")
+
+    def features(params, inputs):
+        a = transition(params)
+
+        def body(x, u):
+            x = a @ x + params["gain"] * u
+            return x, x
+
+        _, states = jax.lax.scan(body, jnp.zeros(n_states, dtype=inputs.dtype), inputs[:, 0])
+        return states
+
+    return params, features
 
 
 # ---------------------------------------------------------------------------- Neural ODEs

@@ -97,17 +97,19 @@ def cstr_bank(
     dt: jax.Array | float = 1.0,
     state0: jax.Array | None = None,
 ) -> jax.Array:
-    """Parallel bank of ``K`` inert tanks driven by the same scalar input sequence.
+    """Parallel bank of ``K`` inert tanks.
 
-    ``inputs`` has shape ``(T,)``, ``rates`` shape ``(K,)``; ``dt`` is a scalar or an array
-    of ``T`` interval lengths (irregular sampling). Returns the states at the end of every
-    interval, shape ``(T, K)`` (row ``j`` depends on ``inputs[0..j]`` only).
+    ``inputs`` has shape ``(T,)`` (one sequence feeding every tank) or ``(T, K)`` (one
+    sequence per tank); ``rates`` has shape ``(K,)``; ``dt`` is a scalar or an array of ``T``
+    interval lengths (irregular sampling). Returns the states at the end of every interval,
+    shape ``(T, K)`` (row ``j`` depends on ``inputs[0..j]`` only).
     """
     inputs = jnp.asarray(inputs)
     rates = jnp.asarray(rates)
-    if inputs.ndim != 1 or rates.ndim != 1:
-        raise ValueError("inputs must have shape (T,) and rates shape (K,)")
-    dts = jnp.broadcast_to(jnp.asarray(dt, dtype=inputs.dtype), inputs.shape)
+    shared = inputs.ndim == 1
+    if rates.ndim != 1 or not (shared or (inputs.ndim == 2 and inputs.shape[1] == rates.shape[0])):
+        raise ValueError("inputs must have shape (T,) or (T, K) and rates shape (K,)")
+    dts = jnp.broadcast_to(jnp.asarray(dt, dtype=inputs.dtype), inputs.shape[:1])
     concrete = _concrete(dt)
     if concrete is not None and (np.any(concrete <= 0.0) or not np.all(np.isfinite(concrete))):
         raise ValueError("dt must be finite and positive")

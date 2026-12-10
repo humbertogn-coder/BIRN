@@ -15,9 +15,25 @@ from birn.plant.cascade import (
     cascade_transition,
     erlang_rtd,
     erlang_step_response,
+    gamma_memory_rollout,
     tanks_in_series_rates,
 )
 from birn.plant.delay import delay_buffer_init, delay_buffer_push, delay_buffer_read, delay_line
+from birn.plant.models import (
+    PlantInfo,
+    make_cascade,
+    make_delay_bank,
+    make_gamma_memory,
+    make_hybrid,
+    make_linear_plant,
+    make_tank_bank,
+    make_tapped_delay,
+)
+from birn.plant.reaction import (
+    reaction_cstr_field,
+    reaction_cstr_rollout,
+    weak_reaction_rollout,
+)
 from birn.plant.units import (
     bounded_time_constant,
     cstr_bank,
@@ -30,6 +46,7 @@ from birn.plant.units import (
 )
 
 __all__ = [
+    "PlantInfo",
     "bounded_time_constant",
     "cascade_matrices",
     "cascade_rollout",
@@ -42,10 +59,21 @@ __all__ = [
     "delay_line",
     "erlang_rtd",
     "erlang_step_response",
+    "gamma_memory_rollout",
+    "make_cascade",
+    "make_delay_bank",
+    "make_gamma_memory",
+    "make_hybrid",
+    "make_linear_plant",
+    "make_tank_bank",
+    "make_tapped_delay",
     "mix_signals",
     "mix_streams",
+    "reaction_cstr_field",
+    "reaction_cstr_rollout",
     "second_order_batch",
     "separate_species",
     "split_stream",
     "tanks_in_series_rates",
+    "weak_reaction_rollout",
 ]

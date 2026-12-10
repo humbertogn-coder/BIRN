@@ -1,0 +1,179 @@
+{
+  "experiment_id": "plant-phase2-memory-v1",
+  "description": "BIRN-Plant Phase 2 (calibration): memory operators with a linear readout at fixed state budgets. Linear plant units (pure delay taps, tank bank, tanks in series) against the models they coincide with or resemble (tapped delay line, diagonal and dense linear state-space models, discrete gamma memory) and against generic recurrent models (echo state network, GRU). Fixed, random and learned time constants are separate models. Ties between mathematically identical models are expected; this phase is not a test of the extension. Frozen before any test-set evaluation; all settings chosen a priori or from calibration runs on separate data seeds without the test split.",
+  "budget": {
+    "wall_seconds": 3600,
+    "note": "2 CPU cores, i.e. at most 2 CPU-hours including failed runs; the runner stops when exceeded"
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "lr_selection_seed": 0,
+  "learning_rate_grid": [
+    0.01,
+    0.03,
+    0.1
+  ],
+  "learning_rate_selection": "lowest best validation value of the run with lr_selection_seed; the final seeds reuse that learning rate",
+  "training": {
+    "method": "variable projection (closed-form ridge readout re-solved every step), AdamW",
+    "clip_norm": 1.0,
+    "weight_decay": 0.0,
+    "steps": 1200,
+    "batch_size": 8,
+    "eval_every": 100
+  },
+  "readout": {
+    "function": "birn.readout.ridge_fit (standardized features, penalty lambda * n_rows)",
+    "lambda_in_loop": 0.0001,
+    "final_lambda_grid": [
+      1e-05,
+      0.0001,
+      0.001,
+      0.01
+    ],
+    "final_selection": "lambda with the lowest validation error; readout fitted on the training split only"
+  },
+  "max_delay": 30,
+  "check_solver": {
+    "method": "tsit5",
+    "rtol": 1e-09,
+    "atol": 1e-11,
+    "max_steps": 100000
+  },
+  "state_budgets": [
+    4,
+    8,
+    16,
+    32
+  ],
+  "data": {
+    "train_length": 4000,
+    "val_length": 1000,
+    "test_length": 2000,
+    "window": 80,
+    "window_washout": 30,
+    "window_stride": 10,
+    "eval_washout": 100,
+    "tasks": {
+      "recall": {
+        "generator": "multi_delay",
+        "delays": [
+          1,
+          3,
+          5,
+          10,
+          20,
+          30
+        ],
+        "seeds": {
+          "train": 1301,
+          "val": 1302,
+          "test": 1303
+        },
+        "calibration_seeds": {
+          "train": 9301,
+          "val": 9302,
+          "test": 9303
+        },
+        "note": "one readout output per lag; the features must serve all six lags at once; primary metric = mean NRMSE over the six lags"
+      },
+      "narma10": {
+        "generator": "narma10",
+        "seeds": {
+          "train": 1401,
+          "val": 1402,
+          "test": 1403
+        },
+        "calibration_seeds": {
+          "train": 9401,
+          "val": 9402,
+          "test": 9403
+        }
+      }
+    }
+  },
+  "model_templates": {
+    "tapped_delay": {
+      "family": "tapped_delay",
+      "note": "lags 0..K-1; stores K samples"
+    },
+    "delay_uniform": {
+      "family": "delay",
+      "trainable": false,
+      "note": "K interpolated taps evenly spread in (0, 30); stores 32 samples"
+    },
+    "delay_learned": {
+      "family": "delay",
+      "trainable": true,
+      "note": "same, delays trained"
+    },
+    "bank_logspaced": {
+      "family": "bank",
+      "trainable": false,
+      "init": "logspaced",
+      "note": "K tanks, time constants log-spaced in [0.5, 60]"
+    },
+    "bank_random": {
+      "family": "bank",
+      "trainable": false,
+      "init": "random",
+      "note": "time constants log-uniform in [0.5, 60], seeded"
+    },
+    "bank_learned": {
+      "family": "bank",
+      "trainable": true,
+      "init": "logspaced",
+      "note": "time constants trained within [0.2, 100]"
+    },
+    "ssm_diagonal": {
+      "family": "ssm",
+      "kind": "diagonal",
+      "note": "diagonal linear state-space model, poles and input gains trained (same model class as the tank bank)"
+    },
+    "ssm_dense": {
+      "family": "ssm",
+      "kind": "dense",
+      "note": "dense linear state-space model, all entries trained, no stability constraint"
+    },
+    "cascade_fixed": {
+      "family": "cascade",
+      "mode": "fixed",
+      "note": "K tanks in series, total mean residence time K"
+    },
+    "cascade_total": {
+      "family": "cascade",
+      "mode": "total",
+      "note": "total residence time trained within [1, 120]"
+    },
+    "cascade_stage": {
+      "family": "cascade",
+      "mode": "stage",
+      "note": "one time constant per stage trained within [0.05, 20]"
+    },
+    "gamma_fixed": {
+      "family": "gamma",
+      "trainable": false,
+      "mu": 0.5,
+      "note": "discrete gamma memory, mu = 0.5"
+    },
+    "gamma_learned": {
+      "family": "gamma",
+      "trainable": true,
+      "mu": 0.5,
+      "note": "mu trained in (0, 1); mu = 1 is the tapped delay line"
+    },
+    "esn": {
+      "family": "esn",
+      "note": "fixed random tanh reservoir, spectral radius 0.9"
+    },
+    "gru": {
+      "family": "gru",
+      "note": "GRU with K hidden units, variable projection"
+    }
+  },
+  "not_included": "Joint Adam training of the readout (evidence in phase3b/phase3c: clearly worse than variable projection for every model) and the original BIRN (in the Phase 3 configuration, where nonlinear models are compared).",
+  "readings": "Descriptive. (1) Does learning time constants or delays improve on fixed ones at equal state budget? (2) Which kernel serves which lag (recall curve)? (3) Do the linear plant units differ from the models they coincide with (tank bank vs diagonal state-space model; delay taps vs tapped delay line; tanks in series vs gamma memory)? (4) Training wall time relative to the GRU with the same number of states (engineering target: at most 5x). Difference of means vs sum of seed SDs (n = 3) is reported as clearly better / clearly worse / not distinguishable."
+}

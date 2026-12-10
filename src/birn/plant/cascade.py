@@ -32,6 +32,7 @@ __all__ = [
     "cascade_transition",
     "erlang_rtd",
     "erlang_step_response",
+    "gamma_memory_rollout",
     "tanks_in_series_rates",
 ]
 
@@ -129,3 +130,32 @@ def erlang_step_response(t: jax.Array, stage: jax.Array, rate: jax.Array) -> jax
     """
     t = jnp.asarray(t)
     return jnp.where(t > 0.0, gammainc(jnp.asarray(stage, dtype=t.dtype), rate * t), 0.0)
+
+
+def gamma_memory_rollout(inputs: jax.Array, mu: jax.Array, n_taps: int) -> jax.Array:
+    """Discrete-time gamma memory (de Vries and Principe): taps ``x_0 .. x_{K-1}``.
+
+    ``x_0[j] = u[j]`` and ``x_k[j] = (1 - mu) x_k[j-1] + mu x_{k-1}[j-1]`` for ``k >= 1``, from
+    rest, with ``0 < mu <= 1``. ``mu = 1`` is the tapped delay line (``x_k[j] = u[j - k]``);
+    smaller ``mu`` trades resolution for depth (mean delay of tap ``k`` is ``k / mu``). This
+    is the discrete-time counterpart of tanks in series and serves as a control for them.
+    Returns shape ``(T, K)``; row ``j`` depends on ``inputs[0..j]`` only.
+    """
+    inputs = jnp.asarray(inputs)
+    if inputs.ndim != 1:
+        raise ValueError("inputs must have shape (T,)")
+    if isinstance(n_taps, bool) or not isinstance(n_taps, (int, np.integer)) or n_taps < 1:
+        raise ValueError("n_taps must be a positive integer")
+    if not isinstance(mu, jax.core.Tracer) and not (0.0 < np.asarray(mu) <= 1.0):
+        raise ValueError("mu must lie in (0, 1]")
+    mu = jnp.asarray(mu, dtype=inputs.dtype)
+
+    def body(previous, u):
+        # previous = (x_0 .. x_{K-1}) at time j-1; build the taps at time j.
+        shifted = jnp.concatenate([jnp.reshape(u, (1,)), previous[:-1]])
+        deeper = (1.0 - mu) * previous[1:] + mu * previous[:-1]
+        current = jnp.concatenate([shifted[:1], deeper])
+        return current, current
+
+    _, taps = jax.lax.scan(body, jnp.zeros(int(n_taps), dtype=inputs.dtype), inputs)
+    return taps

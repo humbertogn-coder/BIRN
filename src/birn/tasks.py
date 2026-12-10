@@ -9,7 +9,14 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["delay_task", "friedman1", "narma10", "xor_checkerboard"]
+__all__ = [
+    "delay_task",
+    "delayed_product",
+    "friedman1",
+    "multi_delay_task",
+    "narma10",
+    "xor_checkerboard",
+]
 
 
 def xor_checkerboard(n: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
@@ -38,6 +45,35 @@ def delay_task(length: int, delay: int, seed: int) -> tuple[np.ndarray, np.ndarr
     y = np.zeros(length)
     y[delay:] = u[: length - delay]
     return u[:, None], y[:, None], delay
+
+
+def multi_delay_task(
+    length: int, delays: tuple[int, ...], seed: int
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """``u ~ U[0,1]`` i.i.d.; ``y[n, m] = u[n - delays[m]]`` (recall at several lags at once).
+
+    Same input sequence as ``delay_task`` for the same seed. Returns
+    ``(u, y, warmup=max(delays))`` with ``y`` of shape ``(length, len(delays))``.
+    """
+    if len(delays) == 0 or any(int(d) != d or d < 0 for d in delays):
+        raise ValueError("delays must be nonnegative integers")
+    rng = np.random.default_rng(seed)
+    u = rng.uniform(0.0, 1.0, size=length)
+    y = np.zeros((length, len(delays)))
+    for column, delay in enumerate(delays):
+        y[delay:, column] = u[: length - delay]
+    return u[:, None], y, int(max(delays))
+
+
+def delayed_product(length: int, delay: int, seed: int) -> tuple[np.ndarray, np.ndarray, int]:
+    """``u ~ U[0,1]`` i.i.d.; ``y[n] = u[n] * u[n - delay]``. Returns ``(u, y, warmup=delay)``."""
+    if int(delay) != delay or delay < 1:
+        raise ValueError("delay must be a positive integer")
+    rng = np.random.default_rng(seed)
+    u = rng.uniform(0.0, 1.0, size=length)
+    y = np.zeros(length)
+    y[delay:] = u[delay:] * u[: length - delay]
+    return u[:, None], y[:, None], int(delay)
 
 
 def narma10(length: int, seed: int) -> tuple[np.ndarray, np.ndarray, int]:

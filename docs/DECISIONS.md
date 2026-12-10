@@ -442,3 +442,35 @@ This measures one linear unit only; it is not a model-level or GRU comparison.
 **Audit findings** are listed in `docs/PLANT_PROTOCOL.md` §4. The Phase 2 design and the
 primary outcome in §5 of that file are proposals awaiting Carlos's approval.
 
+## D-0037 — Freeze of `plant-phase2-memory-v1` and `plant-phase3-hybrid-v1` (2026-12-10, active)
+
+**Decision.** Following Carlos's approval of `docs/PLANT_PROTOCOL.md` §5, both experiments are
+defined in `docs/PLANT_PROTOCOL.md` §6–7 and `configs/plant/*.json` and committed together
+before any test-set evaluation. Phase 3 carries the pre-registered decision rule of the
+extension; Phase 2 is calibration.
+
+**Library additions made for these experiments (tested):** tasks `multi_delay_task` and
+`delayed_product`; discrete gamma memory; reaction unit `A + B <-> P` in a mixed tank
+(numerical) and its closed-form weak-reaction limit; feature-model constructors
+(`birn.plant.models`); controls `make_linear_ssm`, `lag_product_features`, `esn_features`
+(`birn.baselines`); runner `benchmarks/plant/run.py` with budget guard and resume.
+
+**Test corrections while writing them (no code defect).** (1) A test assumed that the
+weak-reaction limit of the reaction unit is "filter of the product of the feeds"; it is the
+filtered product of the *filtered* feeds. The closed-form limit was implemented
+(`weak_reaction_rollout`) and the explicit-product unit kept as a separate control.
+(2) Limit tolerances were replaced by a convergence-order check (error ≈ 2.8 k_f, ratio 10
+per decade). (3) `make_linear_ssm` wrote into a read-only array (fixed).
+
+**Seen before freezing (calibration data seeds, validation split, learning rate 0.03, model
+seed 0; not test results).** Phase 3 models, validation NRMSE on delayed product / NARMA-10:
+plant_hybrid 0.0034 / 0.119; plant_weak 0.0033 / 0.118; plant_product 0.369 / 0.077;
+plant_linear 0.367 / 0.358; tapped_delay32 0.367 / 0.352; lag_product11 0.0000 / 0.350;
+delay_mlp 0.0041 / 0.282; esn32 0.394 / 0.657; gru16 0.0051 / 0.033. A subset of Phase 2
+models on NARMA-10: between 0.023 (gru_k32) and 0.78 (tapped_delay_k8). In a follow-up look at
+one calibration run, the explicit-product units did not find the right pair of delays on the
+delayed-product task at this learning rate (delays stopped at 4.15 and 1.39 instead of 5 and
+0), whereas the weak-reaction units did. **Nothing was changed after seeing these values**;
+the weaker optimisation of `plant_product` is left as it is and must be kept in mind when
+reading that control.
+
