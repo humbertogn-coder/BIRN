@@ -80,7 +80,7 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/MATHEMATICS.md` — equations as implemented, sign conventions, invariants
 - `docs/ROADMAP.md` — phases and acceptance gates
 - `docs/DECISIONS.md` — decision log
-- `docs/LITERATURE.md` — prior-art matrix (unverified skeleton)
+- `docs/LITERATURE.md` — prior-art matrix (second-hand search results; not yet checked at source)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

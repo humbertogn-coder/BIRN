@@ -7,13 +7,14 @@ its acceptance gate passes with recorded evidence in `docs/STATUS.md`. Legend:
 ## Phase 0 — Setup and prior art
 
 - [x] Repository skeleton, master spec at `docs/PROJECT_MASTER.md`, `AGENTS.md`, README
-- [x] Packaging (`pyproject.toml`), `environment.yml`, `.gitignore`, CI workflow (not yet run)
+- [x] Packaging (`pyproject.toml`), `environment.yml`, `.gitignore`, CI workflow (green on the scaffold commit on `main`, 2026-12-10; not yet run on the full code)
 - [x] Decision log, status, roadmap
-- [~] `docs/LITERATURE.md` skeleton — references listed but **not verified** (no web access)
+- [~] `docs/LITERATURE.md` — external search of 2026-12-10 recorded as second-hand evidence;
+      no source opened by a project member yet (D-0035)
 - [ ] Prior-art search (RNCRN, CRNN, ChemReservoir, coupled CSTR computing, graph neural ODEs,
       LTC/CfC, NEAT/pruning) with query log
 - [ ] Public data inventory: Stanford/Sakuu Li-metal (OSF 5DQWG) licence, schema, CE fields
-- [ ] Private GitHub repository `BIRN` created under Carlos's account; first push
+- [x] Private GitHub repository `BIRN` under Carlos's account; all branches pushed 2026-12-10
 - [x] Clean CPU install confirmed on Carlos's Windows/Anaconda machine (2026-12-08)
 
 **Gate:** confirmed workspace/remote, clean CPU environment, verified references and public

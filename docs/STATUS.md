@@ -1,12 +1,12 @@
 # Status
 
-_Last updated: 2026-12-09 — first real-data benchmark (`phase4b-sakuu-forecast-v1`) completed._
+_Last updated: 2026-12-10 — all branches pushed to the private GitHub repository; external literature search integrated at second-hand level (`docs/LITERATURE.md`, D-0035). Experimental results unchanged since `phase5a-trainable-pfr-v1`._
 
 ## Summary
 
 | Phase | State |
 |---|---|
-| 0 — Setup and prior art | Partially complete: repository, packaging, docs, CI file, local clone with GitHub remote configured. **Open:** first push (Carlos), literature verification, public data audit, Windows install check. |
+| 0 — Setup and prior art | Partially complete: repository, packaging, docs, CI file, local clone with GitHub remote configured. Pushed to the private repository on 2026-12-10 (10 branches; pull request into `main` not yet merged at the time of writing). Literature: an external search is recorded as `Reported`, nothing opened by a project member (D-0035). **Open:** open each reported source, scholarly-index search (gamma memory in particular), OSF record licence. |
 | 1 — Mathematical core | Implemented and verified on Linux (Python 3.12/3.13) and native Windows 11 (Python 3.12). **Open:** tanks-in-series convection, additional kinetics. |
 | 2 — Trainable fixed networks | Static and sequence reactor models, training loop, baselines, frozen pilot run. **Gate passed** (low bar: beat trivial baselines). BIRN is clearly weaker than MLP/GRU and than linear lag regression on temporal tasks. **Open:** estimator-style API. |
 | 3 — Topology and comparison | Matched-budget comparison, long-budget check and fixed-kinetics screening completed (`phase3-comparison-v1`). **Gate (reporting) met.** H2 not supported in this setting; coupling between compartments did not help and sometimes hurt. |
@@ -25,11 +25,11 @@ No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is 
 | Item | Finding |
 |---|---|
 | Agent workspace | Linux cloud VM, 2 CPU cores, 7.8 GiB RAM, no GPU, Python 3.13.18 |
-| Carlos's computer | Windows x64; repository at `C:\Users\humbe\OneDrive\Documents\Claude\BIRN` with `origin = https://github.com/humbertogn-coder/BIRN.git` (empty remote, no push yet; visibility unverified — possibly public) |
+| Carlos's computer | Windows x64; repository at `C:\Users\humbe\OneDrive\Documents\Claude\BIRN` with `origin = https://github.com/humbertogn-coder/BIRN.git` (private since 2026-12-09; all 10 branches pushed 2026-12-10) |
 | GitHub | Not linked to the agent session; pushes are done by Carlos |
 | JAX stack | jax/jaxlib 0.12.1, diffrax 0.7.2, equinox 0.13.8, optax 0.2.9; scikit-learn 1.9.1 (dev) |
 | Python constraint | JAX 0.12.1 requires Python >= 3.12 (D-0003) |
-| Web access | Not available — literature and dataset checks deferred (D-0007) |
+| Web access | Not available to the agent. Carlos ran an external search on 2026-12-10 (D-0035); the dataset was downloaded manually (D-0031) |
 
 ## Phase 1 — mathematical core (unchanged since 2026-12-08)
 
@@ -343,10 +343,11 @@ cycle 450, before the knee of several cells.
    manifest; (b) approve or change the proposed target (D-0031); (c) decide whether the
    synthetic go/no-go (D-0032) should be finished with a revised mechanism.
 
-1. Carlos: make the GitHub repository private (or approve a sanitized master spec), push
-   `main`, `feat/reactor-core`, `feat/trainable-networks`; open PRs; first CI run.
+1. Carlos: merge the pull request from the latest branch into `main` after the first full CI
+   run (repository is private and all branches are pushed, 2026-12-10).
 2. Carlos: on `feat/trainable-networks`, `pip install -e ".[dev]"` (adds scikit-learn) and `pytest -q` (95 tests).
-3. With web access: verify `docs/LITERATURE.md`, prior-art search, audit OSF 5DQWG.
+3. Literature: open every `Reported` row of `docs/LITERATURE.md` at its DOI, search scholarly
+   indices for gamma memory / Laguerre / delay-line reservoirs, read the OSF record licence.
 4. Optional, if BIRN-General is pursued: parameter-matched scaling study (BIRN N = 8/16/32
    vs GRU of equal parameter count) on NARMA-10 and a harder memory task.
 5. Recommended go/no-go before the CE benchmark: synthetic data from a known

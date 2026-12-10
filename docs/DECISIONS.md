@@ -363,3 +363,37 @@ or temperature physics, and the design differences between groups are not inputs
 not available per group); the per-cell latents must absorb them. Inefficiency for
 BIRN-Physics is derived from the fade curve plus a per-cell offset, not trained. Licence
 handling: D-0031 and the manifest (CC BY-NC article; no redistribution).
+
+## D-0034 — Commit identity (2026-12-10, active; chosen by Carlos)
+
+**Fact.** The 29 commits up to `51f8b43` were created in the agent's cloud workspace and carry
+author and committer `Claude <noreply@anthropic.com>`. They were pushed unchanged to the private
+GitHub repository on 2026-12-10 (10 branches).
+
+**Decision.** From this commit on, commits prepared by the agent use Carlos's Git identity
+(`C. H. Guerrero Navarro <humbertogn@tamu.edu>`), with the AI-assistance trailer kept at the end
+of the message. Carlos authorised this on 2026-12-10. AI assistance is not authorship
+(master spec §1.1).
+
+**Not done.** The existing 29 commits were not rewritten. Rewriting them requires a history
+rewrite and a force-push of every branch, which needs Carlos's explicit authorisation.
+
+## D-0035 — External literature search integrated as second-hand evidence (2026-12-10, active)
+
+**Decision.** `docs/LITERATURE.md` now records the results of an AI-assisted web search run by
+Carlos on 2026-12-10, at evidence level `Reported`: the report states that sources were opened,
+but its links were lost on export and no project member has opened them. Three evidence levels
+(`Source opened`, `Reported`, `Memory`) replace the former yes/no column. Only `Source opened`
+rows may be cited in a manuscript. This partly supersedes D-0007: four leads recalled from
+memory are now listed, in a separate section and labelled as such.
+
+**Consequences for scope (no experiment changed).**
+- No novelty claim for "learning with chemical reaction networks" or for "application to
+  batteries" in general; both are reported as prior art.
+- The closed-form readout is referred to as variable projection / separable nonlinear least
+  squares, a known technique.
+- The residence-time line is to be treated as a re-derivation of the gamma memory until that
+  literature is searched; `phase5a-trainable-pfr-v1` already showed that training residence
+  times does not make it competitive.
+- For the real data, voltage-derived features are the supported next direction; a comparison
+  with the dataset authors' follow-up study requires reading it in full and a common protocol.
