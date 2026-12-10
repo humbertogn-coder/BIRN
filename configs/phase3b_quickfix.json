@@ -1,0 +1,56 @@
+{
+  "experiment_id": "phase3b-quickfix-v1",
+  "description": "Quick fixes suggested by phase3-comparison-v1: (1) variable-projection training (closed-form ridge readout re-solved at every step, gradient only through kinetics/transport/flows/encoder) and (2) removal of the input bottleneck (inputs into all four species of every compartment). Same tasks, data, budgets and learning-rate protocol as Phase 3; Phase 3 results are reused as the comparison (they are deterministic and were reproduced exactly). Frozen before any test-set evaluation; design calibrated on validation data only.",
+  "seeds": [0, 1, 2],
+  "learning_rate_grid": [0.03, 0.1],
+  "learning_rate_selection": "lowest best validation value of the seed-0 run; seeds 1 and 2 reuse it",
+  "training": {"clip_norm": 1.0, "weight_decay": 0.0},
+  "varpro": {
+    "alpha_in_loop": 1e-4,
+    "alpha_scaling": "alpha * n_rows on standardized features (birn.readout.ridge_fit)",
+    "validation": "ridge (alpha_in_loop) fitted on features of the full training split, metric on the validation split",
+    "final_readout": "StandardScaler + scikit-learn Ridge on training features, alpha from the grid chosen on validation (same procedure as the Phase 3 reservoir screening)",
+    "final_alpha_grid": [1e-8, 1e-6, 1e-4, 1e-2, 1.0]
+  },
+  "reactor": {
+    "static_horizon": 5.0,
+    "sequence_interval": 1.0,
+    "check_solver": {"method": "tsit5", "rtol": 1e-9, "atol": 1e-11, "max_steps": 100000}
+  },
+  "static": {
+    "task": "friedman1",
+    "n_train": 512, "n_val": 256, "n_test": 2048,
+    "data_seeds": {"friedman1": {"train": 201, "val": 202, "test": 203}},
+    "steps": 1500, "batch_size": 128, "eval_every": 50
+  },
+  "sequence": {
+    "task": "narma10",
+    "train_length": 4000, "val_length": 1000, "test_length": 2000,
+    "data_seeds": {"narma10": {"train": 401, "val": 402, "test": 403}},
+    "window": 80, "window_washout": 30, "window_stride": 10,
+    "eval_washout": 100,
+    "steps": 1200, "batch_size": 8, "eval_every": 100
+  },
+  "variants": {
+    "n4_adam_allinputs": {"training": "adam", "n_compartments": 4, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]},
+    "n4_varpro": {"training": "varpro", "n_compartments": 4, "topology": "default", "input_species": ["A"]},
+    "n4_varpro_allinputs": {"training": "varpro", "n_compartments": 4, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]},
+    "n4disc_varpro_allinputs": {"training": "varpro", "n_compartments": 4, "topology": "none", "input_species": ["A", "M_fast", "M_slow", "P"]},
+    "n8_varpro_allinputs": {"training": "varpro", "n_compartments": 8, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]}
+  },
+  "reservoir": {
+    "description": "Phase 3 reservoir procedure with inputs into all four species",
+    "seeds": [0, 1, 2],
+    "configs": {
+      "N4_allinputs": {"n_compartments": 4, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]},
+      "N8_allinputs": {"n_compartments": 8, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]},
+      "N32_allinputs": {"n_compartments": 32, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]}
+    }
+  },
+  "comparison_from_phase3": ["birn_n4", "birn_n4_disconnected", "birn_n8", "node16", "mlp", "gru4", "gru16", "reservoir N4", "reservoir N8", "reservoir N32", "references"],
+  "readings": {
+    "training_fix": "n4_varpro vs phase3 birn_n4 (clearly better = difference of means > sum of seed SDs)",
+    "input_fix": "n4_adam_allinputs vs phase3 birn_n4, and n4_varpro_allinputs vs n4_varpro",
+    "best_birn_vs_baselines": "best quick-fix variant vs phase3 node16, mlp (static), gru4 and gru16 (sequence)"
+  }
+}
