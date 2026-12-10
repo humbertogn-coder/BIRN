@@ -82,7 +82,8 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/DECISIONS.md` — decision log
 - `docs/LITERATURE.md` — prior-art matrix (second-hand search results; not yet checked at source)
 - `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md` — specification of the process-network extension
-- `docs/PLANT_PROTOCOL.md` — conventions, numerical gates and proposed protocol of that extension
+- `docs/PLANT_PROTOCOL.md` — conventions, numerical gates and frozen experiment definitions of that extension
+- `docs/PLANT_RESULTS.md` — results of its Phases 2 and 3 (pre-registered outcome: not supported)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

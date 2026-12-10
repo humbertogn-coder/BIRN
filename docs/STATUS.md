@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-10 — BIRN-Plant extension: Phase 0 audit and Phase 1 exact primitives done, stopped for review (D-0036). No new learning experiment; benchmark results unchanged since `phase5a-trainable-pfr-v1`._
+_Last updated: 2026-12-10 — BIRN-Plant Phases 2 and 3 run from frozen definitions; the pre-registered decision rule is **not met** and the extension's broad claim is dropped (D-0038, `docs/PLANT_RESULTS.md`)._
 
 ## Summary
 
@@ -16,10 +16,13 @@ _Last updated: 2026-12-10 — BIRN-Plant extension: Phase 0 audit and Phase 1 ex
 | 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
 | Exploration | `docs/EXPLORATION.md`: screening of reactor families as reservoirs — a tanks-in-series (PFR-like) delay line is the best chemical reservoir tested (delay-3 NRMSE 0.007 vs 0.32 for the CSTR chain and 0.11 for an echo state network); nonlinear chemistries did not help on NARMA-10. Exploratory only. |
 | 5a — Trainable tubular reactors | `phase5a-trainable-pfr-v1`: training residence times did not improve the tanks-in-series line (delay-10 NRMSE 0.66; NARMA-10 0.47); trained mixers 0.46 on NARMA-10; GRU-16 reaches 0.002 and 0.036. Dispersion of a finite tank cascade (spread ∝ 1/√N) is the limit. Details in `docs/EXPLORATION.md` §1b. |
-| BIRN-Plant 0–1 | Specification `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md`. Audit done; exact primitives in `birn.plant` (mixed tank and bank, causal interpolated delay, tanks in series, second-order batch map, mixer/splitter/separator). 183 tests pass (115 existing + 68 new). Exact update is 25–38× (forward) and 36–53× (gradient) faster than the adaptive solver on the same 32-tank line. **No learning result.** Phase 2 proposal awaits approval (`docs/PLANT_PROTOCOL.md` §5). |
+| BIRN-Plant 0–1 | Specification `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md`. Audit done; exact primitives in `birn.plant` (mixed tank and bank, causal interpolated delay, tanks in series, second-order batch map, mixer/splitter/separator). 183 tests pass (115 existing + 68 new). Exact update is 25–38× (forward) and 36–53× (gradient) faster than the adaptive solver on the same 32-tank line. **No learning result.** Phase 2 proposal approved by Carlos on 2026-12-10. |
+| BIRN-Plant 2 — memory calibration | `plant-phase2-memory-v1`, 0 failed runs. Learned delay taps are the best model per feature read out on multi-lag recall but read from a 32-sample buffer; tank bank ≡ diagonal state-space model; **tanks in series lose to the discrete gamma memory** (recall K = 32: 0.45 vs 0.002); on NARMA-10 every linear operator stops at 0.384 and the GRU reaches 0.034 with 16 units. Closed-form units train in 0.6–0.9× the GRU's time. |
+| BIRN-Plant 3 — primary outcome | `plant-phase3-hybrid-v1`, five confirmatory seeds, 0 failed runs. **Decision rule not met on either task.** NARMA-10: GRU-32 0.024, GRU-16 0.035, plant with explicit product units 0.085, with reaction units (candidate) 0.148, without interaction units 0.386, original BIRN 0.50. Delayed product: lag-product regression exact, candidate 0.0053 ≈ GRU-16. Reaction kinetics add no accuracy over explicit products and cost 12–18× more to train. Units recover the generating lags. |
+| BIRN-Plant 4–7 | Not started; not justified by the Phase 3 outcome (D-0038). |
 | 5+ | Not started. |
 
-No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
+No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.
 
 ## Environment
 
@@ -367,6 +370,16 @@ Limits and negative points:
 - Delay and cascade support regular grids only; no physical-mode delay; no recycle, valve or
   graph object yet.
 - The delay gradient is one-sided at integer delays (right-hand derivative).
+
+## BIRN-Plant Phases 2–3 (2026-12-10)
+
+Frozen in commit `26b0508`, run from that clean tree; 225 tests passed before the freeze.
+Results, readings and limits: `docs/PLANT_RESULTS.md`. Decision: D-0038.
+
+| Task (test NRMSE) | Candidate `plant_hybrid` | Best plant variant | Strongest control | Verdict |
+|---|---|---|---|---|
+| Delayed product `u[n] u[n−5]` | 0.0053 ± 0.0019 | `plant_product` 0.0051 ± 0.0029 | `lag_product11` 2.7e-5 | not supported |
+| NARMA-10 | 0.148 ± 0.033 | `plant_product` 0.085 ± 0.003 | `gru32` 0.024 ± 0.003 | not supported |
 
 ## Open items (next steps, in order)
 

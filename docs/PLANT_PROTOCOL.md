@@ -7,7 +7,8 @@ any test-set evaluation; a change after seeing test results is a new experiment)
 
 **Status.** Phase 0 (audit) and Phase 1 (exact primitives) are done. Carlos approved the
 proposal of §5 on 2026-12-10. Phases 2 and 3 are specified in §6 and §7; both configurations
-were committed together, before any test-set evaluation of either.
+were committed together (`26b0508`), before any test-set evaluation of either, and have
+been run; results are in `docs/PLANT_RESULTS.md`.
 
 ## 1. Conventions (fixed, implemented, tested)
 
@@ -79,7 +80,8 @@ tolerance (`docs/DECISIONS.md` D-0036).
    rank and readout penalty must be reported in every experiment.
 5. **Test sequences of the earlier benchmarks are no longer untouched.** The NARMA-10 test
    sequence (data seed 403) has been evaluated in six experiments and the delay test
-   sequences (data seed 303) in three, and those results informed this design. Plant experiments use new data seeds (§5.2); the old sequences may
+   sequences (data seed 303) in three, and those results informed this design. Plant
+   experiments use new data seeds (§5.2); the old sequences may
    be reported only as a labelled legacy comparison.
 
 ## 5. Proposal for Phase 2 and the primary outcome (approved by Carlos, 2026-12-10)

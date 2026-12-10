@@ -9,6 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import ticker
 
 BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
@@ -167,6 +168,9 @@ def phase3(config: dict, summary: dict, path: Path) -> None:
             range(len(order)), [PHASE3_LABELS.get(n, n) for n in order], fontsize=8.5, color=INK
         )
         ax.set_xscale("log")
+        ax.set_xlim(1e-5, 1.0)
+        ax.xaxis.set_major_locator(ticker.LogLocator(base=10, numticks=6))
+        ax.xaxis.set_minor_formatter(ticker.NullFormatter())
         ax.set_xlabel(
             "Test NRMSE (log scale; small dots = seeds, large dot = mean)", fontsize=8.5, color=INK
         )

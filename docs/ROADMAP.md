@@ -103,8 +103,11 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
       interpolated delay, tanks in series with exact transition and residence-time density,
       second-order batch map, mixer/splitter/separator), tests, example, CPU timing
       (2026-12-10). **Stop for review.**
-- [ ] Approval of the Phase 2 proposal and primary outcome (`docs/PLANT_PROTOCOL.md` §5)
-- [ ] Plant Phase 2 — trainable memory against gamma memory, tapped delay and state-space
-      controls (calibration; ties expected by construction)
-- [ ] Plant Phase 3 — hybrid delay + tank + reaction against lag-product and delay + MLP controls
-- [ ] Plant Phases 4–7 — adaptive retention, confirmatory benchmark, physical study, topology
+- [x] Approval of the Phase 2 proposal and primary outcome by Carlos (2026-12-10)
+- [x] Plant Phase 2 — `plant-phase2-memory-v1`: calibration done; tanks in series lose to the
+      discrete gamma memory; tank bank ≡ diagonal state-space model (`docs/PLANT_RESULTS.md`)
+- [x] Plant Phase 3 — `plant-phase3-hybrid-v1`: **decision rule not met; broad claim dropped**
+      (D-0038)
+- [ ] Plant Phases 4–7 — not started and not justified by the Phase 3 outcome; a new,
+      narrower, pre-registered question would be needed (for example parameter efficiency of
+      delay-plus-product models on tasks without built-in product structure)

@@ -474,3 +474,32 @@ delayed-product task at this learning rate (delays stopped at 4.15 and 1.39 inst
 the weaker optimisation of `plant_product` is left as it is and must be kept in mind when
 reading that control.
 
+## D-0038 — Outcome of the BIRN-Plant primary experiment (2026-12-10, closed)
+
+**Result.** `plant-phase3-hybrid-v1`, run from the frozen commit `26b0508`: the decision rule
+is not met on either task (delayed product: candidate 0.0053 vs 2.7e-5 for lag-product
+regression; NARMA-10: 0.148 vs 0.024 for GRU-32; the candidate is better in 0 of 5 seeds on
+both, and 16–19 times slower to train than GRU-32). `plant-phase2-memory-v1` behaved as the
+calibration phase was expected to. Full tables and readings: `docs/PLANT_RESULTS.md`.
+
+**Decision (application of the rule fixed in D-0037).** The broad claim of the extension —
+that networks of reaction and transport units learn nonlinear temporal systems with a better
+trade-off than matched generic models — is **dropped**. Hypotheses of the specification:
+H1 not supported (the discrete gamma memory is equal or better than tanks in series; the tank
+bank equals a diagonal state-space model); H2 not supported (explicit products explain the
+gain of the interaction units, and do better); H3 supported as an engineering statement only
+(closed-form units train faster than a GRU of equal size; the kinetic units do not).
+H4–H6 were not tested.
+
+**What is kept as fact.** Closed-form process units are cheap and exact; trainable delay taps
+with product units form a compact model (48 nonlinear parameters) that recovers the
+generating lags; reaction kinetics added cost and no accuracy. The parameter-efficiency
+observation in `docs/PLANT_RESULTS.md` §2 is exploratory and post hoc.
+
+**Not to be done.** No re-run of these experiments with changed settings under the same
+names; no battery experiment motivated by looking for a favourable result (specification
+§7.5). Plant Phases 4–7 are not started and need a new justification and Carlos's decision.
+
+**Compute used.** Phase 2: 1771 s; Phase 3: 3615 s of wall time on 2 cores (about 3 CPU-hours
+in total; budgets 2 and 3.5 CPU-hours), plus about 6.5 minutes of calibration runs.
+
