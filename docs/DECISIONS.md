@@ -397,3 +397,48 @@ memory are now listed, in a separate section and labelled as such.
   times does not make it competitive.
 - For the real data, voltage-derived features are the supported next direction; a comparison
   with the dataset authors' follow-up study requires reading it in full and a common protocol.
+
+## D-0036 — BIRN-Plant extension: scope, audit and Phase 1 design (2026-12-10, active)
+
+**Decision.** Adopt `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md` (supplied by Carlos) as a
+supplement to the master specification. Executed scope: its Phase 0 (audit, protocol) and
+minimal Phase 1 (exact primitives), then stop for review. No learning experiment was run.
+
+**Reused, not duplicated.** Readout and variable projection (`birn.readout`), metrics, task
+generators, solvers (as numerical references), provenance manifests, test tolerances and
+finite-difference conventions. The amount-based `CompartmentNetwork` remains the physical
+dynamic model; `birn.plant` adds only what was missing: closed-form transitions for linear
+units, a causal interpolated delay, algebraic routing units and one analytic activation.
+Not added because nothing needs them yet: a flowsheet graph object, model classes, gated
+tanks, recycle, exact membrane exchange, a configuration format for plant runs.
+
+**Design choices.**
+- Rates `a = 1/τ ≥ 0` are the primitive argument of the tank update so that a closed valve
+  (`a = 0`) is representable; `bounded_time_constant` gives the trainable form.
+- The cascade transition uses one exponential of the augmented matrix (no inverse of `A`).
+- Structural arguments are validated when concrete; traced delays are clamped to
+  `[0, max_delay]` and documented as such, because a traced value cannot raise.
+- Zero total flow in the physical mixer yields an inactive stream (`Q = 0`, `c = 0`); no
+  epsilon is added to a balance.
+- Tolerances for the new tests were added to `tests/tolerances.py` before the first run.
+
+**First test run: 41 passed, 2 failed; both were test errors, fixed without changing a
+declared tolerance.**
+1. The splitting-convergence test demanded an error ratio below 2.4 for every halving; the
+   measured ratios were 2.41, 2.19, 2.09, 2.04 (first order, approaching 2 from above). The
+   test now checks monotone decrease and the two finest ratios.
+2. A streaming-buffer test demanded bitwise equality between eager and compiled evaluation
+   of the interpolation; they differ in the last bit (2.2e-16). It now uses atol 1e-14.
+   Causality tests keep bitwise identity (same compiled function, different future inputs).
+
+**Measured (2 CPU cores, float64, `examples/plant_memory.py`, 32 tanks, 1000 steps).**
+Exact update vs training solver: max state difference 5.7e-7; vs tight solver: 3.2e-11.
+Steady-state speed-up of the exact update over the adaptive solver on the same equations,
+over seven runs of the script: forward 25–38×, gradient of a variable-projection objective
+36–53×. Gradient difference from the exact update: 1.9e-3 relative with the training solver,
+6.5e-9 with the tight solver; standardized line features have condition number ≈ 2e16.
+This measures one linear unit only; it is not a model-level or GRU comparison.
+
+**Audit findings** are listed in `docs/PLANT_PROTOCOL.md` §4. The Phase 2 design and the
+primary outcome in §5 of that file are proposals awaiting Carlos's approval.
+

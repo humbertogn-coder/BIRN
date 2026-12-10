@@ -1,8 +1,8 @@
 # Literature and prior art
 
-**Status (2026-12-10): second-hand search integrated; nothing verified against a source by a
-project member.** Do not cite anything from this file in a manuscript until its row is marked
-`Source opened`.
+**Status (2026-12-10): two second-hand sources integrated (external search report and the
+BIRN-Plant specification); nothing verified against a source by a project member.** Do not
+cite anything from this file in a manuscript until its row is marked `Source opened`.
 
 Three levels of evidence are used in this file:
 
@@ -92,12 +92,39 @@ The report found **no** publication establishing a 24 h oscillation of CE on cyc
 a thermal chamber. The ≈ 22–24 h periodicity in `docs/DATA_AUDIT_SAKUU.md` therefore remains
 our own observation with an unconfirmed cause.
 
+### 2.5 Prior-art matrix of the BIRN-Plant specification (all `Reported`)
+
+Source: `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md` §3.2 (supplied by Carlos on
+2026-12-10). That document states that its entries come from the same external search, that
+the query log and licence audit were not available, and that it did not re-open every link.
+Links are given there; none has been opened by a project member. Entries already listed
+above (CRNN, RNCRN, formose reservoir, variable projection) are not repeated.
+
+| ID | Reference as reported | Identifier | Consequence for BIRN-Plant |
+|---|---|---|---|
+| P01 | *difflow: Differentiable Flowsheets* (software; JAX unit operations, recycle, design optimisation; MIT licence reported) | github.com/jkitchin/differentiable-flowsheets | **Direct software overlap.** No claim of a first differentiable flowsheet or JAX unit-operation library. Not used or imported here. |
+| P02 | Pattison et al., equation-oriented flowsheet simulation with pseudo-transient models (2014) | DOI 10.1002/aic.14567 | Graph composition of unit equations is established process engineering. |
+| P03 | Flowsheet generation through hierarchical reinforcement learning and graph neural networks (2022) | DOI 10.1002/aic.17938 | Automated flowsheet topology is not new. |
+| P04 | Physics-informed transfer learning for a chemical process network (2023) | DOI 10.1021/acs.iecr.3c01435 | Modular process learning and transfer have precedent. |
+| P05 | Modular transfer learning for chemical process network modelling (2025) | DOI 10.1016/j.ces.2024.121087 | Comparator concept for transfer claims. |
+| P06 | Atom-conserving chemical reaction neural networks (2024) | DOI 10.1016/j.proci.2024.105507 | Stoichiometric conservation is not a novelty claim. |
+| P07 | Kan et al., *Physical Implementation of Reservoir Computing through Electrochemical Reaction*, Advanced Science (2021/2022) | DOI 10.1002/advs.202104076 | Electrochemistry as a computing substrate exists (probably the item R11 above). |
+| P08 | de Vries and Príncipe, *The gamma model — A new neural model for temporal processing* (1992); *An analysis of the gamma memory in dynamic neural networks* (1994) | DOI 10.1109/72.279195 (1994 paper) | **Mathematically the tanks-in-series memory.** Mandatory comparison. Confirms the lead that §3 lists from memory. |
+| P09 | Laguerre-domain modelling and identification of linear discrete-time delay systems (2020) | ScienceDirect link in the specification | Filter bases for delay systems are established. |
+| P10 | Ji and Orosz, *Learning the dynamics of autonomous nonlinear delay systems* (2023); related Neural ODE delay study (2022) | proceedings.mlr.press/v211/ji23a.html ; DOI 10.1016/j.ifacol.2022.11.337 | Trainable delays are not novel by themselves. |
+| P11 | Gu, Goel and Ré, structured state spaces (S4), preprint (2021) | arXiv:2111.00396 | Linear reactor networks are constrained state-space models. |
+| P12 | Gu and Dao, Mamba, preprint (2023) | arXiv:2312.00752 | Input-dependent flow gates overlap with selective state-space models. |
+
+Liquid time-constant and closed-form continuous-time networks (L08, L09), listed in the same
+matrix, make adaptive time constants and solver avoidance established ideas.
+
 ## 3. Leads recalled from memory (`Memory`, to be searched)
 
 The report lists "gamma memory" and "Laguerre filter" among its queries but reports no
 finding for them. These leads matter because they bear directly on the residence-time idea:
 
-- **Gamma memory / gamma delay line** (de Vries and Principe, early 1990s): a cascade of
+- **Gamma memory / gamma delay line** (de Vries and Principe, early 1990s; now also
+  `Reported`, see P08): a cascade of
   identical first-order low-pass stages with a trainable time constant, read out from taps.
   A line of `N` equal ideal tanks with tap readouts has exactly this structure: the impulse
   response at stage `k` is an Erlang (gamma) density, which is the 1/√N dispersion limit

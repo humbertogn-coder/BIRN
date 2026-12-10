@@ -231,3 +231,58 @@ Gradients flow through the linear solve (`birn.readout.ridge_fit`; matches sciki
 with α chosen on validation. This is the classical treatment of separable nonlinear least
 squares (Golub–Pereyra variable projection); it is a training procedure, not a change of
 model class.
+
+## 11. Exact process primitives (`birn.plant`, BIRN-Plant Phase 1)
+
+Signal-mode units use the time convention of §8: `u_j` is held over `[t_j, t_j + Δt)` and
+feature `j` is the state at the end of that interval.
+
+**Mixed tank (exact fading memory).** `dm/dt = a (u − m)`, `a = Q/V = 1/τ ≥ 0`:
+
+```text
+m_{j+1} = m_j + g (u_j − m_j),      g = 1 − exp(−a Δt) = −expm1(−a Δt)
+```
+
+A convex combination of `m_j` and `u_j` (positivity preserving); `a = 0` leaves the state
+unchanged. A bank of `K` tanks with rates `a_k` is a diagonal linear state-space model.
+Bounded parameterisation: `τ = τ_min + (τ_max − τ_min) σ(ρ)`.
+
+**Tanks in series.** `dc_1/dt = a_1 (u − c_1)`, `dc_k/dt = a_k (c_{k−1} − c_k)`, i.e.
+`dx/dt = A x + B u` with `A` lower bidiagonal (`A_kk = −a_k`, `A_{k,k−1} = a_k`) and
+`B = a_1 e_1`. Exact zero-order-hold transition from one matrix exponential:
+
+```text
+exp( [[A, B], [0, 0]] Δt ) = [[A_d, B_d], [0, 1]],      x_{j+1} = A_d x_j + B_d u_j
+```
+
+`[A_d | B_d]` is nonnegative with unit row sums. With `w_k = 1/a_k` (holdup per unit flow),
+`wᵀA = −e_Nᵀ` and `wᵀB = 1`: the inventory changes at rate inlet minus outlet. For identical
+stages, `a = N/T`, the outlet residence-time density is the Erlang density
+
+```text
+E_N(t) = a^N t^(N−1) exp(−a t) / (N−1)!,      mean T,      variance T² / N
+```
+
+and stage `k` answers a unit step with the regularized incomplete gamma function `P(k, a t)`.
+A finite cascade is a gamma filter (the gamma memory), not plug flow. Updating the tanks one
+after another with exact single-tank steps and the upstream state frozen is a first-order
+splitting, not this transition (tested: error ratio → 2 when the step is halved).
+
+**Pure delay (signal mode).** For a delay `τ = d + α` in sampling intervals, `d = ⌊τ⌋`:
+
+```text
+z_j = (1 − α) u_{j−d} + α u_{j−d−1}
+```
+
+Piecewise linear in `τ` with derivative `u_{j−d−1} − u_{j−d}` inside `(d, d+1)`; the
+derivative jumps at integer `τ`, where automatic differentiation returns the right-hand
+value. Storage is `max_delay + 2` samples per channel. No material inventory is tracked.
+
+**Second-order batch conversion.** `dA/dt = −k A²` gives `A(t) = A_0 / (1 + k t A_0)`; as a
+feature map `f(x) = x / (1 + κ x)`, `κ = k t ≥ 0`, `x ≥ 0`. Only `κ` is identifiable.
+
+**Routing.** Signal mixer: `z = Σ_j softmax(a)_j u_j`. Physical mixer:
+`Q_o = Σ_j Q_j`, `c_o = Σ_j Q_j c_j / Q_o` (inactive stream with `c_o = 0` when `Q_o = 0`).
+Splitter: `Q_k = β_k Q`, same composition. Ideal separator: `j_{s,k} = α_{s,k} j_s`,
+`Σ_k α_{s,k} = 1`. The physical units conserve every species flux exactly; they do not assert
+that a separation is feasible.

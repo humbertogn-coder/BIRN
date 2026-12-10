@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-10 — all branches pushed to the private GitHub repository; external literature search integrated at second-hand level (`docs/LITERATURE.md`, D-0035). Experimental results unchanged since `phase5a-trainable-pfr-v1`._
+_Last updated: 2026-12-10 — BIRN-Plant extension: Phase 0 audit and Phase 1 exact primitives done, stopped for review (D-0036). No new learning experiment; benchmark results unchanged since `phase5a-trainable-pfr-v1`._
 
 ## Summary
 
@@ -16,6 +16,7 @@ _Last updated: 2026-12-10 — all branches pushed to the private GitHub reposito
 | 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
 | Exploration | `docs/EXPLORATION.md`: screening of reactor families as reservoirs — a tanks-in-series (PFR-like) delay line is the best chemical reservoir tested (delay-3 NRMSE 0.007 vs 0.32 for the CSTR chain and 0.11 for an echo state network); nonlinear chemistries did not help on NARMA-10. Exploratory only. |
 | 5a — Trainable tubular reactors | `phase5a-trainable-pfr-v1`: training residence times did not improve the tanks-in-series line (delay-10 NRMSE 0.66; NARMA-10 0.47); trained mixers 0.46 on NARMA-10; GRU-16 reaches 0.002 and 0.036. Dispersion of a finite tank cascade (spread ∝ 1/√N) is the limit. Details in `docs/EXPLORATION.md` §1b. |
+| BIRN-Plant 0–1 | Specification `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md`. Audit done; exact primitives in `birn.plant` (mixed tank and bank, causal interpolated delay, tanks in series, second-order batch map, mixer/splitter/separator). 183 tests pass (115 existing + 68 new). Exact update is 25–38× (forward) and 36–53× (gradient) faster than the adaptive solver on the same 32-tank line. **No learning result.** Phase 2 proposal awaits approval (`docs/PLANT_PROTOCOL.md` §5). |
 | 5+ | Not started. |
 
 No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
@@ -336,6 +337,36 @@ Hyperparameters were not tuned for any model; GRU with two seeds; 4 design group
 bootstrap intervals treat cells as independent although group mates are near-replicates;
 G2_Cell3 (anomalous cycles) and the right-censored G3 cells were kept; evaluation stops at
 cycle 450, before the knee of several cells.
+
+## BIRN-Plant Phase 0–1 (2026-12-10)
+
+Scope executed: audit and exact primitives only (D-0036). Protocol, gates and audit findings:
+`docs/PLANT_PROTOCOL.md`. Equations: `docs/MATHEMATICS.md` §11.
+
+| Check | Result |
+|---|---|
+| Baseline before changes | 115 passed (existing suite, 141 s) |
+| After changes | **183 passed** (115 existing + 68 new, 193 s); ruff clean |
+| First run of the new tests | 41 passed, 2 failed — both test-design errors, corrected without changing tolerances (D-0036) |
+| Exact tank, cascade, batch map vs closed form | within atol 1e-9 / rtol 1e-7 |
+| Exact cascade vs tight adaptive solve | within 1e-8 (3.2e-11 on the example line) |
+| Routing balances (mixer, splitter, separator) | within 1e-12 |
+| Gradients (tank, cascade through `expm`, delay, ridge solve) vs central differences | within rtol 1e-6 / atol 1e-9 |
+| Causality (future inputs changed) | past features bitwise identical; input Jacobians lower triangular |
+| CPU timing, 32-tank line, 1000 steps, 2 cores | exact forward 0.25–0.37 ms vs 9.3–9.5 ms numerical; gradient 1.7–2.5 ms vs 76–91 ms (seven runs of the example) |
+
+Limits and negative points:
+
+- Nothing was learned or compared with a baseline; the timing concerns one linear unit, not a
+  model, and no GRU ratio was measured.
+- In signal mode the linear primitives coincide with known models (tapped delay line,
+  diagonal state-space model, gamma memory); a linear plant can only tie with those controls.
+- The 32-tank line features are numerically rank deficient (condition number ≈ 2e16); with a
+  small ridge penalty the training solver's error changes the variable-projection gradient
+  by 1.9e-3 relative. The exact update removes that error source, not the ill-conditioning.
+- Delay and cascade support regular grids only; no physical-mode delay; no recycle, valve or
+  graph object yet.
+- The delay gradient is one-sided at integer delays (right-hand derivative).
 
 ## Open items (next steps, in order)
 

@@ -94,3 +94,17 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 ## Phase 7 — Optional future research
 
 - [ ] PFR, fed-batch, stochastic kinetics, temperature, population dynamics, Li–SPAN
+
+## BIRN-Plant extension (specification: `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md`)
+
+- [x] Plant Phase 0 — audit of the repository and of the earlier tubular work, literature
+      overlap recorded, conventions and gates in `docs/PLANT_PROTOCOL.md` (2026-12-10)
+- [x] Plant Phase 1 — exact primitives in `birn.plant` (mixed tank and bank, causal
+      interpolated delay, tanks in series with exact transition and residence-time density,
+      second-order batch map, mixer/splitter/separator), tests, example, CPU timing
+      (2026-12-10). **Stop for review.**
+- [ ] Approval of the Phase 2 proposal and primary outcome (`docs/PLANT_PROTOCOL.md` §5)
+- [ ] Plant Phase 2 — trainable memory against gamma memory, tapped delay and state-space
+      controls (calibration; ties expected by construction)
+- [ ] Plant Phase 3 — hybrid delay + tank + reaction against lag-product and delay + MLP controls
+- [ ] Plant Phases 4–7 — adaptive retention, confirmatory benchmark, physical study, topology
