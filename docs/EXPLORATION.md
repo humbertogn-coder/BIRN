@@ -47,11 +47,47 @@ Readings:
 Limitations: one setting per family, three seeds, three tasks, no trained kinetics. The
 trained fair comparison of Phase 3c still stands (GRU-16: 0.036 on NARMA-10).
 
+## 1b. Trainable tubular reactors (`phase5a-trainable-pfr-v1`, frozen before evaluation)
+
+Protocol in `docs/BENCHMARK_PROTOCOL.md`. Variable projection for every trained model;
+three seeds; 0 failed runs; solver check ≤ 1.4e-5 on outputs. Test NRMSE:
+
+| Model | Parameters | Delay-10 | NARMA-10 |
+|---|---|---|---|
+| GRU-32 | 3362 | 0.002 ± 0.000 | **0.023 ± 0.001** |
+| GRU-16 | 914 | **0.002 ± 0.001** | 0.036 ± 0.001 |
+| last 32 inputs, linear (reference) | — | 0.000 | 0.395 |
+| tubular line + bimolecular mixers, trained | 145 | 0.796 ± 0.001 | 0.457 ± 0.006 |
+| tubular line, trained | 67 | 0.664 ± 0.005 | 0.467 ± 0.002 |
+| tubular line, fixed random (screening; smaller ridge penalty) | — | 0.611 ± 0.005 | 0.466 ± 0.000 |
+| GRU-4 | 86 | 0.882 ± 0.000 | 0.551 ± 0.002 |
+
+Readings:
+
+- **Training the residence times did not improve the tubular line** (0.664 vs 0.611 fixed
+  on delay-10, where the fixed line also had a smaller readout penalty; 0.467 vs 0.466 on
+  NARMA-10). Validation error reached its plateau within ~100 steps at every learning rate.
+- **The limit is physical, not an optimization problem.** A pulse leaving the k-th of N ideal
+  tanks has a relative spread of 1/√k: 32 tanks covering a 10-step delay give a spread of
+  ≈ 1.8 steps. Tanks in series approach plug flow only as N → ∞; a finite cascade is a
+  dispersive delay line, and sharpening it with a linear readout is an ill-conditioned
+  deconvolution. A GRU with 16 units learns an exact shift register (0.002).
+- **The trained bimolecular mixers help slightly on NARMA-10** (0.457 vs 0.467, a clear
+  difference at n = 3) but remain far from the GRU-16 (0.036) and above the linear reference
+  on the raw inputs (0.395).
+- **Tubular models beat only the parameter-matched GRU-4.** The pattern is the same as in
+  Phase 3c: competitive at ≈ 70–150 parameters, an order of magnitude behind a mid-size GRU.
+
+Conclusion: residence-time structure is a real and interpretable inductive bias (it explains
+why CSTR networks forget and tubular ones remember), but with ideal mixed tanks as building
+blocks it does not reach the memory precision of a small recurrent network.
+
 ## 2. Reactor and transport ideas not yet tried
 
 | Idea | Why it could matter | Cost |
 |---|---|---|
-| Trainable PFR (variable projection on residence times, axial dispersion, tap positions) | Combines the best reservoir here with the training fix of Phase 3b | low |
+| ~~Trainable PFR~~ — done in §1b: no gain from training residence times | — | — |
+| Sharper delay elements (many more tanks per delay, or an explicit transport-delay/PDE element) | Removes the 1/√N dispersion limit found in §1b | medium |
 | PFR with distributed side feeds / side draws (cross-flow, membrane reactor) | Input-dependent delays; convolution-like kernels | low |
 | Recycle with trainable ratio and delay | Infinite-impulse-response memory; echo/comb filters | low |
 | Packed bed / chromatography (adsorption–desorption) | Species-dependent delays: a chemical filter bank | medium |

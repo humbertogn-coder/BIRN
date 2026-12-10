@@ -15,6 +15,7 @@ _Last updated: 2026-12-09 — first real-data benchmark (`phase4b-sakuu-forecast
 | 4 — Real-data benchmark | Data audited (`docs/DATA_AUDIT_SAKUU.md`); target changed with approval (D-0031); `phase4b-sakuu-forecast-v1` run on 23 cells. **BIRN-Physics is not distinguishable from the best baseline in any of the 8 settings and never better**; no model anticipates the capacity knee of an unseen design; nothing beats persistence for smoothed inefficiency. |
 | 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
 | Exploration | `docs/EXPLORATION.md`: screening of reactor families as reservoirs — a tanks-in-series (PFR-like) delay line is the best chemical reservoir tested (delay-3 NRMSE 0.007 vs 0.32 for the CSTR chain and 0.11 for an echo state network); nonlinear chemistries did not help on NARMA-10. Exploratory only. |
+| 5a — Trainable tubular reactors | `phase5a-trainable-pfr-v1`: training residence times did not improve the tanks-in-series line (delay-10 NRMSE 0.66; NARMA-10 0.47); trained mixers 0.46 on NARMA-10; GRU-16 reaches 0.002 and 0.036. Dispersion of a finite tank cascade (spread ∝ 1/√N) is the limit. Details in `docs/EXPLORATION.md` §1b. |
 | 5+ | Not started. |
 
 No claim is made that BIRN beats LSTM/GRU, predicts coulombic efficiency, or is novel.
