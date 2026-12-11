@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-11 — `aging-physics-v1` (physics knowledge vs scarce data, extrapolation, mechanisms, noise) frozen and running (D-0039, `docs/AGING_PROTOCOL.md`)._
+_Last updated: 2026-12-11 — `aging-physics-v1` completed (295/295 jobs, 0 failed). Correct physical knowledge (mechanistic model) meets the data-efficiency, extrapolation and mechanism rules; BIRN-Physics meets only extrapolation and does not reach the mechanistic model (D-0040, `docs/AGING_RESULTS.md`)._
 
 ## Summary
 
@@ -20,7 +20,7 @@ _Last updated: 2026-12-11 — `aging-physics-v1` (physics knowledge vs scarce da
 | BIRN-Plant 2 — memory calibration | `plant-phase2-memory-v1`, 0 failed runs. Learned delay taps are the best model per feature read out on multi-lag recall but read from a 32-sample buffer; tank bank ≡ diagonal state-space model; **tanks in series lose to the discrete gamma memory** (recall K = 32: 0.45 vs 0.002); on NARMA-10 every linear operator stops at 0.384 and the GRU reaches 0.034 with 16 units. Closed-form units train in 0.6–0.9× the GRU's time. |
 | BIRN-Plant 3 — primary outcome | `plant-phase3-hybrid-v1`, five confirmatory seeds, 0 failed runs. **Decision rule not met on either task.** NARMA-10: GRU-32 0.024, GRU-16 0.035, plant with explicit product units 0.085, with reaction units (candidate) 0.148, without interaction units 0.386, original BIRN 0.50. Delayed product: lag-product regression exact, candidate 0.0053 ≈ GRU-16. Reaction kinetics add no accuracy over explicit products and cost 12–18× more to train. Units recover the generating lags. |
 | BIRN-Plant 4–7 | Not started; not justified by the Phase 3 outcome (D-0038). |
-| Ageing physics study | `aging-physics-v1`: synthetic cells from known mechanisms (SEI, dead lithium, electrolyte oxidation); BIRN-Physics (reaction network, learned kinetic orders) vs mechanistic model, PINN, semi-empirical model, Neural ODE, GRU, LSTM; 6 data fractions × 5 seeds, 3 noise levels, 4 extrapolation sets. Frozen 2026-12-11; results pending. |
+| Ageing physics study | `aging-physics-v1` (synthetic cells from known mechanisms; 7 models; 6 data fractions × 5 seeds; 3 noise levels; 4 extrapolation sets), 295/295 jobs, 0 failed. **Mechanistic model (rate laws known): E1, E2, E3 supported**; e.g. 0.27 pp in distribution with 10 cells (floor 0.27) and 0.23 pp at unseen temperatures vs 1.03 pp for the best neural model. **BIRN-Physics (rate laws learned): only E2 supported**; 0.49 pp with 10 cells, 1.06 pp at unseen currents with 100 cells (mechanistic 0.54). PINN fails all endpoints. E4 fails for all, mainly because of a protocol flaw (fixed loss scales; post hoc fix 2.77 → 0.46 pp for BIRN). Activation energies identified only through the population assumption (post hoc). D-0040. |
 | 5+ | Not started. |
 
 No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.
@@ -381,6 +381,19 @@ Results, readings and limits: `docs/PLANT_RESULTS.md`. Decision: D-0038.
 |---|---|---|---|---|
 | Delayed product `u[n] u[n−5]` | 0.0053 ± 0.0019 | `plant_product` 0.0051 ± 0.0029 | `lag_product11` 2.7e-5 | not supported |
 | NARMA-10 | 0.148 ± 0.033 | `plant_product` 0.085 ± 0.003 | `gru32` 0.024 ± 0.003 | not supported |
+
+## Ageing physics study (`aging-physics-v1`, 2026-12-11)
+
+Frozen in `a03380a`, run from that clean tree; 259 tests passed before the freeze. Results,
+post hoc analyses and limits: `docs/AGING_RESULTS.md`. Decision: D-0040.
+
+| Capacity RMSE (pp), medium noise | 10 cells, in distribution | 100 cells, unseen temperatures | 100 cells, unseen currents |
+|---|---|---|---|
+| True model (floor) | 0.27 | 0.22 | 0.54 |
+| Mechanistic | 0.27 | 0.23 | 0.54 |
+| BIRN-Physics | 0.49 | 0.38 | 1.06 |
+| PINN | 0.81 | 2.03 | 4.68 |
+| Best neural model | 0.60 (Neural ODE) | 1.03 (Neural ODE) | 2.55 (GRU) |
 
 ## Open items (next steps, in order)
 

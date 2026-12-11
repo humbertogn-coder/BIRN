@@ -569,3 +569,43 @@ named `run` and pytest imported the ageing one first; the ageing modules are now
 `aging_summary.py` / `aging_figures.py` and tests load the runner under a unique name.
 Full suite after the fixes: 259 passed (225 existing + 34 new).
 
+## D-0040 — Outcome of `aging-physics-v1` (2026-12-11, closed)
+
+**Run.** All 295 jobs from the frozen commit `a03380a`, clean tree, 0 failed; ≈ 2.4 h per worker.
+Full results: `docs/AGING_RESULTS.md`.
+
+**Registered outcome.**
+
+| Model | E1 data efficiency | E2 extrapolation | E3 mechanisms (100 %) | E4 noise | E5 vs mechanistic |
+|---|---|---|---|---|---|
+| BIRN-Physics | not supported (1/3) | supported (5/6) | not supported (Ea_s off by 6.2 kJ/mol) | not supported | neither adds value nor non-inferior |
+| Mechanistic | supported (3/3) | supported (6/6) | supported | not supported (high noise) | — |
+| PINN | not supported | not supported | not supported | not supported | — |
+| Semi-empirical | not supported | not supported (3/6) | not supported | not supported | — |
+
+**Decision.** In this best-case synthetic setting, physical knowledge that includes the rate
+laws gives a real advantage for scarce data, extrapolation and mechanism recovery. The project's
+own architecture (reaction network with learned orders) keeps the extrapolation advantage only
+with enough data and never reaches the conventional mechanistic model; no claim of superiority
+for BIRN-Physics is made.
+
+**Post hoc analyses (exploratory, do not change the outcome)**, scripts committed in
+`benchmarks/aging/posthoc_*.py`:
+1. The 100-cell training pool has a finite-sample Arrhenius slope in its per-cell multipliers
+   (+1.86, −0.93, −0.10 kJ/mol); the mechanistic estimates at 100 cells match the
+   pool-implied values, so their deviation from the nominal values is in the sample.
+2. Activation energies are identified only through the population assumption on the per-cell
+   latents: marginal standard errors (latents free) are 15–140 times the conditional ones
+   (≈ 46 kJ/mol at 10 cells, ≈ 12 at 100). The conditional Fisher analysis of the frozen summary
+   understates their uncertainty.
+3. **Protocol flaw:** the loss used fixed scales equal to the medium noise for every noise
+   level. Re-running the high-noise block with the true scales (oracle, mechanistic,
+   BIRN-Physics, Neural ODE) lowers the in-distribution error of BIRN-Physics from 2.77 to 0.46 pp
+   and of the mechanistic model from 1.03 to 0.44 pp (Neural ODE 0.93 → 0.70). The registered E4
+   failure is mainly due to this weighting. Future protocols must scale the likelihood by the
+   (estimated) measurement noise of each data set.
+
+**Not to be done.** No re-run of `aging-physics-v1` with changed settings under the same name.
+A follow-up would be a new, pre-registered experiment (for example: noise-scaled likelihood,
+temperature steps within cells, mis-specified generators).
+

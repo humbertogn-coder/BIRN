@@ -43,6 +43,14 @@ SET_TITLES = {
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
 
+def _plain_log_ticks(ax):
+    fmt = ticker.FuncFormatter(lambda v, _: f"{v:g}")
+    ax.yaxis.set_major_formatter(fmt)
+    ax.yaxis.set_minor_locator(ticker.LogLocator(base=10, subs=(2.0, 3.0, 5.0)))
+    ax.yaxis.set_minor_formatter(fmt)
+    ax.tick_params(axis="y", which="minor", labelsize=7, colors=MUTED)
+
+
 def _style(ax):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -91,6 +99,7 @@ def data_efficiency(cfg, summary, path):
             )
         ax.set_xscale("log")
         ax.set_yscale("log")
+        _plain_log_ticks(ax)
         ax.set_xticks([100 * f for f in fractions], [f"{100 * f:g}" for f in fractions])
         ax.xaxis.set_minor_formatter(ticker.NullFormatter())
         ax.set_xlabel("Training cells (% of 100)", fontsize=8.5, color=INK)
@@ -138,6 +147,7 @@ def noise(cfg, summary, path):
                 range(3), oracle, color=MUTED, linestyle="--", linewidth=1.2, label="true model"
             )
         ax.set_yscale("log")
+        _plain_log_ticks(ax)
         ax.set_xticks(range(3), ["low", "medium", "high"])
         ax.set_xlabel("Measurement noise", fontsize=8.5, color=INK)
         ax.set_title(SET_TITLES[s], loc="left", fontsize=9.5, color=INK)

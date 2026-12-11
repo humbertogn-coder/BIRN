@@ -117,4 +117,7 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 
 - [x] Generator with known mechanisms, seven models, fitting, tests, calibration on separate
       cells, frozen protocol and decision rules (2026-12-11, D-0039)
-- [ ] Run `aging-physics-v1` and report (`docs/AGING_RESULTS.md`)
+- [x] Run `aging-physics-v1` and report (`docs/AGING_RESULTS.md`, D-0040): rate-law knowledge
+      gives a real advantage; BIRN-Physics only for extrapolation with enough data
+- [ ] Possible follow-up (new pre-registered experiment): noise-scaled likelihood, temperature
+      steps within cells, mis-specified generators
