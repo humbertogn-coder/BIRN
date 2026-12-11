@@ -503,3 +503,69 @@ names; no battery experiment motivated by looking for a favourable result (speci
 **Compute used.** Phase 2: 1771 s; Phase 3: 3615 s of wall time on 2 cores (about 3 CPU-hours
 in total; budgets 2 and 3.5 CPU-hours), plus about 6.5 minutes of calibration runs.
 
+## D-0039 — Freeze of `aging-physics-v1` (2026-12-11, active)
+
+**Request (Carlos, 2026-12-10).** Test a different hypothesis after the negative BIRN and
+BIRN-Plant results: whether physicochemical knowledge built into the architecture helps with
+scarce data, extrapolation to unseen temperature/current/kinetics, mechanism recovery and
+noise, on synthetic degradation data from known mechanisms (SEI growth, loss of active
+lithium, parasitic reactions), against BIRN-Physics, GRU, LSTM, Neural ODE, PINN and a
+conventional mechanistic model; at least five seeds; frozen protocol, metrics and success
+criteria; identifiability, cost and negative results.
+
+**Decision.** Protocol `docs/AGING_PROTOCOL.md`, configuration
+`configs/aging/aging_physics_v1.json`, code `src/birn/aging/` and `benchmarks/aging/`,
+committed before any evaluation on the experiment's cells. It supersedes the unfrozen draft
+`phase4a` (D-0032), whose generator and mechanism did not match; its files are kept.
+
+**BIRN-Physics for this study (modification, with justification).** A reaction network with
+named species (cyclable lithium, SEI lithium, dead lithium, electrolyte), exact lithium
+conservation, Arrhenius temperature factors and **generalized-mass-action kinetics with
+learned orders** (power-law approximation of an unknown rate law; reduces to mass action for
+integer orders). It receives less knowledge than the mechanistic model (which knows the rate
+laws) and the PINN (same equations). Evaluated with exact per-cycle transitions (lesson of
+BIRN-Plant), not an adaptive solver.
+
+**Changes made during calibration, on calibration cells only** (different data seed; never
+the experiment's cells):
+1. Unbounded kinetic orders let the SEI order drift towards 1 and forecasts at unseen
+   temperatures diverged (capacity ~1e24). Orders are now bounded to (−3, 3) and the SEI is
+   passivating (order in `s` in (−3, 0)); capacity is floored at zero in the bookkeeping of
+   all state-space physical models.
+2. With a N(0, 1) prior on the per-cell latents even the true model erred by 3.1 pp at high
+   noise. The context fit now uses an empirical-Bayes prior (RMS of the model's own training
+   latents; 1 below 3 training cells), identically for every latent model. The oracle uses the
+   true spread (0.2).
+3. Mini-batch Adam left the mechanistic fit 328 log-likelihood units above the true
+   parameters after 3000 steps. The three closed-form physical models use full-batch L-BFGS
+   (1500 iterations; reaches the likelihood of the true parameters in about 6 s for 25 cells).
+   The neural models keep mini-batch Adam.
+4. Activation energies are stored in units of 50 kJ/mol (order-one parameters for Adam).
+
+**Identifiability already visible in calibration (25 cells, 15–35 °C).** Starting from the fit
+and from the truth, the likelihood differs by < 1 unit between `Ea_p` = −27 and −46 kJ/mol: a
+flat valley, i.e. the plating activation energy is practically unidentifiable from this
+temperature range. Recorded as an expectation, not a result.
+
+**Learning rates (Adam models)**, selected on the calibration cells at 25 % data, medium noise,
+replicate 0, by best validation forecast error (pp). The first grid {1e-3, 3e-3, 1e-2} put
+every optimum on an edge, so it was extended to {3e-4, …, 3e-2} before freezing:
+
+| Model | 3e-4 | 1e-3 | 3e-3 | 1e-2 | 3e-2 | Selected |
+|---|---|---|---|---|---|---|
+| pinn | 0.909 | 0.475 | 0.503 | 0.586 | 0.495 | 0.001 |
+| neural_ode | 1.382 | 0.378 | 0.387 | 0.494 | 0.465 | 0.001 |
+| gru | 0.669 | 0.699 | 0.722 | 0.411 | 0.497 | 0.01 |
+| lstm | 0.722 | 0.709 | 0.784 | 0.802 | 0.868 | 0.001 |
+
+Calibration validation errors of the L-BFGS models (same cells): mechanistic 0.288, BIRN-Physics
+0.280, semi-empirical 1.364 pp. These are calibration numbers, not results.
+
+**Errors found by the tests before freezing (no tolerance changed).** (1) First run of the 34
+new tests: 1 failure — the decision-rule fixture contained only the in-distribution set;
+`aging_summary.values` now returns `None` for a missing set instead of raising. (2) First run
+of the full suite: 7 BIRN-Plant protocol tests failed because both benchmarks had a module
+named `run` and pytest imported the ageing one first; the ageing modules are now
+`aging_summary.py` / `aging_figures.py` and tests load the runner under a unique name.
+Full suite after the fixes: 259 passed (225 existing + 34 new).
+

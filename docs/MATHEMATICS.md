@@ -286,3 +286,51 @@ feature map `f(x) = x / (1 + κ x)`, `κ = k t ≥ 0`, `x ≥ 0`. Only `κ` is i
 Splitter: `Q_k = β_k Q`, same composition. Ideal separator: `j_{s,k} = α_{s,k} j_s`,
 `Σ_k α_{s,k} = 1`. The physical units conserve every species flux exactly; they do not assert
 that a separation is feasible.
+
+## 12. Synthetic ageing study (`birn.aging`, `aging-physics-v1`)
+
+Cycle `n` with conditions `(T, I_c, I_d)`, cycle time `dt = 1/I_c + 1/I_d + 1 h`, Arrhenius
+factor `A(T, Ea) = exp(−Ea/R (1/T − 1/T_ref))`, `T_ref = 298.15 K`. States `Q` (cyclable
+lithium), `s` (SEI lithium, `s(0) = S0 = 0.005`), `D` (dead lithium), `E` (oxidizable
+electrolyte). Bookkeeping shared by the generator and the state-space physical models:
+
+```text
+loss_n = min(ds_n + dD_n, Q_n)          Qd_n = Q_n − loss_n      (observed capacity)
+Qc_n = Q_n + q_n                         eps_n = (loss_n + q_n) / (Q_n + q_n)
+Q_{n+1} = Qd_n,  s_{n+1} = s_n + ds_n,  D_{n+1} = D_n + dD_n,  E_{n+1} = max(E_n − γ q_n, 0)
+```
+
+so `Q + s + D = 1 + S0` exactly (lithium conservation; tested to 1e-12).
+
+**Generator / mechanistic model** (`m` = per-cell multipliers, `exp(z)` in the models):
+
+```text
+SEI:       ds/dt = k_s A(T,Ea_s) m_s / s      ⇒  ds_n = sqrt(s_n² + 2 k_s A m_s dt) − s_n
+plating:   dD_n  = k_p A(T,Ea_p) m_p I_c^α (s_n / 0.05) Q_n
+oxidation: q_n   = k_o A(T,Ea_o) m_o E_n / I_c
+```
+
+**BIRN-Physics** (generalized mass action, every order learned; `a ∈ (−3, 0)`, other orders
+in `(−3, 3)`):
+
+```text
+ds/dt = c_s s^a,   c_s = k_1 A(T,Ea_1) e^{z_1} Q^{b_1} E^{c_1} I_c^{d_1}   (frozen over the cycle)
+       ⇒ s_{n+1} = (s_n^{1−a} + (1 − a) c_s dt)^{1/(1−a)}                 (exact)
+dD_n = k_2 A(T,Ea_2) e^{z_2} s^{a_2} Q^{b_2} E^{c_2} I_c^{d_2}
+q_n  = k_3 A(T,Ea_3) e^{z_3} s^{a_3} Q^{b_3} E^{c_3} I_c^{d_3}
+```
+
+With `a = −1`, `(a_2, b_2, c_2, d_2) = (1, 1, 0, α)`, `(a_3, b_3, c_3, d_3) = (0, 0, 1, −1)` and
+zero for the remaining orders it reproduces the generator exactly.
+
+**Semi-empirical model** (no states): `LLI(n) = A_s A(T,E_s) e^{z_1} (n dt)^ζ + A_p A(T,E_p)
+e^{z_2} I_c^α n`, `Q_n = 1 − LLI(n)`, constant `q = A_o A(T,E_o) e^{z_3} / I_c`.
+
+**PINN**: states from a network of `τ = n/N`, conditions and `z` with built-in initial
+conditions and conservation; residuals of the mechanistic ODEs in cycle number,
+`r = (dx/dτ)/N − f(x)`, normalised by 1e-4 per cycle and penalised with weight 1.
+
+**Identifiability.** For the global parameters `θ` with per-cell latents fixed, the
+Gauss–Newton Fisher information is `F = Jᵀ J` with `J = ∂r/∂θ` and residuals scaled by the
+true noise standard deviations; Cramér–Rao standard errors are `sqrt(diag(F⁺))`. A small
+eigenvalue of `F` is a direction in parameter space that the training data do not determine.

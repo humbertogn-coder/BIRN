@@ -81,7 +81,8 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 - [x] Grouped splits, leakage tests, baselines and BIRN-Physics on real data
       (`phase4b-sakuu-forecast-v1`): BIRN-Physics not distinguishable from the best baseline
 - [ ] Use the voltage/current time series (currently unused) as observables
-- [~] 4a: BIRN-Physics go/no-go on synthetic cells — drafted, not run (D-0032)
+- [x] 4a: BIRN-Physics go/no-go on synthetic cells — draft superseded by `aging-physics-v1`
+      (D-0039)
 
 ## Phase 5 — Scientific extensions
 
@@ -111,3 +112,9 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 - [ ] Plant Phases 4–7 — not started and not justified by the Phase 3 outcome; a new,
       narrower, pre-registered question would be needed (for example parameter efficiency of
       delay-plus-product models on tasks without built-in product structure)
+
+## Ageing physics study (`docs/AGING_PROTOCOL.md`)
+
+- [x] Generator with known mechanisms, seven models, fitting, tests, calibration on separate
+      cells, frozen protocol and decision rules (2026-12-11, D-0039)
+- [ ] Run `aging-physics-v1` and report (`docs/AGING_RESULTS.md`)

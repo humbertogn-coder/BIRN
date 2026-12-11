@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-10 — BIRN-Plant Phases 2 and 3 run from frozen definitions; the pre-registered decision rule is **not met** and the extension's broad claim is dropped (D-0038, `docs/PLANT_RESULTS.md`)._
+_Last updated: 2026-12-11 — `aging-physics-v1` (physics knowledge vs scarce data, extrapolation, mechanisms, noise) frozen and running (D-0039, `docs/AGING_PROTOCOL.md`)._
 
 ## Summary
 
@@ -13,13 +13,14 @@ _Last updated: 2026-12-10 — BIRN-Plant Phases 2 and 3 run from frozen definiti
 | 3b — Quick fixes | Variable-projection training (closed-form readout) transformed BIRN: Friedman R² 0.72 → 0.95, NARMA-10 NRMSE 0.68 → 0.50 (N = 4) and 0.42 (N = 8). Feeding inputs to all species added nothing. **Caveat:** baselines were not given the same closed-form readout. |
 | 3c — Fair re-comparison | All models trained with variable projection. BIRN ≈ Neural ODE and slightly better than MLP-16 on Friedman #1 (task at its noise ceiling); on NARMA-10 BIRN beats the parameter-matched GRU-4 but GRU-16 is >10× better (0.036 vs 0.42). The 3b advantage over baselines was mostly the training procedure. |
 | 4 — Real-data benchmark | Data audited (`docs/DATA_AUDIT_SAKUU.md`); target changed with approval (D-0031); `phase4b-sakuu-forecast-v1` run on 23 cells. **BIRN-Physics is not distinguishable from the best baseline in any of the 8 settings and never better**; no model anticipates the capacity knee of an unseen design; nothing beats persistence for smoothed inefficiency. |
-| 4a — BIRN-Physics go/no-go (synthetic) | Draft: generator, mechanism model, GRU forecaster, script and tests exist; experiment not frozen, not run; first mechanism lost to the GRU in calibration (D-0032). |
+| 4a — BIRN-Physics go/no-go (synthetic) | Draft never frozen (D-0032); superseded by `aging-physics-v1` (D-0039). |
 | Exploration | `docs/EXPLORATION.md`: screening of reactor families as reservoirs — a tanks-in-series (PFR-like) delay line is the best chemical reservoir tested (delay-3 NRMSE 0.007 vs 0.32 for the CSTR chain and 0.11 for an echo state network); nonlinear chemistries did not help on NARMA-10. Exploratory only. |
 | 5a — Trainable tubular reactors | `phase5a-trainable-pfr-v1`: training residence times did not improve the tanks-in-series line (delay-10 NRMSE 0.66; NARMA-10 0.47); trained mixers 0.46 on NARMA-10; GRU-16 reaches 0.002 and 0.036. Dispersion of a finite tank cascade (spread ∝ 1/√N) is the limit. Details in `docs/EXPLORATION.md` §1b. |
 | BIRN-Plant 0–1 | Specification `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md`. Audit done; exact primitives in `birn.plant` (mixed tank and bank, causal interpolated delay, tanks in series, second-order batch map, mixer/splitter/separator). 183 tests pass (115 existing + 68 new). Exact update is 25–38× (forward) and 36–53× (gradient) faster than the adaptive solver on the same 32-tank line. **No learning result.** Phase 2 proposal approved by Carlos on 2026-12-10. |
 | BIRN-Plant 2 — memory calibration | `plant-phase2-memory-v1`, 0 failed runs. Learned delay taps are the best model per feature read out on multi-lag recall but read from a 32-sample buffer; tank bank ≡ diagonal state-space model; **tanks in series lose to the discrete gamma memory** (recall K = 32: 0.45 vs 0.002); on NARMA-10 every linear operator stops at 0.384 and the GRU reaches 0.034 with 16 units. Closed-form units train in 0.6–0.9× the GRU's time. |
 | BIRN-Plant 3 — primary outcome | `plant-phase3-hybrid-v1`, five confirmatory seeds, 0 failed runs. **Decision rule not met on either task.** NARMA-10: GRU-32 0.024, GRU-16 0.035, plant with explicit product units 0.085, with reaction units (candidate) 0.148, without interaction units 0.386, original BIRN 0.50. Delayed product: lag-product regression exact, candidate 0.0053 ≈ GRU-16. Reaction kinetics add no accuracy over explicit products and cost 12–18× more to train. Units recover the generating lags. |
 | BIRN-Plant 4–7 | Not started; not justified by the Phase 3 outcome (D-0038). |
+| Ageing physics study | `aging-physics-v1`: synthetic cells from known mechanisms (SEI, dead lithium, electrolyte oxidation); BIRN-Physics (reaction network, learned kinetic orders) vs mechanistic model, PINN, semi-empirical model, Neural ODE, GRU, LSTM; 6 data fractions × 5 seeds, 3 noise levels, 4 extrapolation sets. Frozen 2026-12-11; results pending. |
 | 5+ | Not started. |
 
 No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.

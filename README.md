@@ -84,6 +84,7 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md` — specification of the process-network extension
 - `docs/PLANT_PROTOCOL.md` — conventions, numerical gates and frozen experiment definitions of that extension
 - `docs/PLANT_RESULTS.md` — results of its Phases 2 and 3 (pre-registered outcome: not supported)
+- `docs/AGING_PROTOCOL.md` — synthetic ageing study: physics knowledge vs scarce data, extrapolation, mechanisms
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation
