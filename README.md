@@ -88,6 +88,8 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/AGING_RESULTS.md` — its results (correct rate laws help; BIRN-Physics only partly)
 - `docs/INTERROGATION_PROTOCOL.md` — batch design of ageing experiments to identify mechanisms on virtual batteries
 - `docs/INTERROGATION_RESULTS.md` — its results (large gain with correct models, none under mis-specification)
+- `docs/CRITICISM_PROTOCOL.md` — detecting missing ageing mechanisms on PyBaMM virtual batteries
+- `docs/CRITICISM_RESULTS.md` — its results (temperature variation within a cell is what detects them)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

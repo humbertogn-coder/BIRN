@@ -132,3 +132,14 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 - [ ] Adaptive phase — not justified by the stop rule (Q2 not supported)
 - [ ] Possible follow-up (Carlos's decision): designs for model criticism, open hypothesis
       family, richer observables
+
+## Model criticism on PyBaMM (`docs/CRITICISM_PROTOCOL.md`)
+
+- [x] PyBaMM DFN ground truth (SEI, plating, cracking worlds), SEI-only textbook model,
+      relaxed network, extension library, voltage-curve diagnostics, designs, frozen
+      protocol (D-0043)
+- [x] Evaluation (`docs/CRITICISM_RESULTS.md`, D-0044): temperature variation within a cell
+      is what detects missing mechanisms; no registered advantage for criticism design,
+      diagnostics or relaxed extrapolation (ceiling)
+- [ ] Possible follow-up (Carlos's decision): dose-response with weaker mechanisms;
+      observables that separate plating from cracking; real data

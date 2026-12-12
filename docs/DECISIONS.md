@@ -700,3 +700,26 @@ environment (`.venv-pybamm`, PyBaMM 26.12.0.0); the JAX code never imports it.
    across designs on calibration `sei` worlds.
 5. Memory: PyBaMM output sampled every 10 minutes (4.6 GB to 0.46 GB per simulation, same
    capacities to 4 decimals).
+
+## D-0044 — Outcome of `criticism-v1` (2026-12-12, closed)
+
+**Run.** 564 PyBaMM DFN simulations (all complete) and 810 evaluation campaigns (0 failed)
+from the frozen commits `b57d755` and `fc5bcbc`. Results: `docs/CRITICISM_RESULTS.md`.
+
+| Question | Outcome |
+|---|---|
+| Q1 criticism vs conventional design | not supported (1/6; ceiling) |
+| Q2 criticism vs D-optimal design | not supported (0/6; both at 100 %) |
+| Q3 voltage diagnostics vs design | no clear difference (design better in 2/6, never worse) |
+| Q4 relaxed model extrapolation | not supported (8-18 % lower error, threshold 20 %) |
+
+**Decision.** Varying temperature within each cell is what makes a missing mechanism
+detectable from one cell; a criticism-specific design adds signal strength (median library
+statistic 99 vs 36 for D-optimal with one cell) but not detection rate at these mechanism
+strengths. Voltage diagnostics at realistic noise did not help. The generic library
+localises *conditions* (extra loss when cold) but does not separate plating from cracking.
+False alarms on evaluation SEI worlds ranged 0-23 % against a calibrated 5 %: thresholds
+from 8 null worlds are too uncertain. By the stop rule, criticism-oriented batch design is
+not pursued further in this form. A possible follow-up (Carlos's decision, new
+pre-registration): dose-response with weaker missing mechanisms and observables that
+separate mechanisms (voltage relaxation, impedance).
