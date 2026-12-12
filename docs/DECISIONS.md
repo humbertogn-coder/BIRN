@@ -609,3 +609,41 @@ for BIRN-Physics is made.
 A follow-up would be a new, pre-registered experiment (for example: noise-scaled likelihood,
 temperature steps within cells, mis-specified generators).
 
+
+## D-0041 — Freeze of `interrogation-v1` (2026-12-11, active)
+
+**Request (Carlos, 2026-12-11).** New direction, provisionally *Electrochemical Interrogation
+AI* (`interrogation` in the repository): identify electrochemical mechanisms by choosing
+experiments. Virtual batteries with known, partially known and unknown mechanisms; compare
+constant, randomly varied and information-selected protocols on rate-constant recovery,
+identifiability, uncertainty, unknown-mechanism detection, extrapolation and cells needed;
+estimate noise instead of fixing loss scales; new generators including mis-specified ones;
+protocol frozen before evaluation; start simple. Carlos approved starting Phase 0 (new
+generators, protocol, frozen rules) and Phase 1 (batch, non-adaptive comparison).
+
+**Decision.** Protocol `docs/INTERROGATION_PROTOCOL.md`, configuration
+`configs/interrogation/interrogation_v1.json`, frozen designs
+`configs/interrogation/interrogation_v1_designs.json` and calibration
+`configs/interrogation/interrogation_v1_calibration.json`, code `src/birn/interrogation/`
+and `benchmarks/interrogation/`, committed before any evaluation world was simulated.
+Earlier results and code are kept unchanged (`aging-physics-v1` modules are imported, not
+modified).
+
+**Choices made during development and calibration (never on evaluation worlds):**
+1. Detection by a *relaxation test* (how much better a relaxed BIRN-Physics fits than the
+   best textbook hypothesis) as the primary detector, with the residual block-misfit test as
+   secondary: in development examples the misfit test stayed near zero in mis-specified
+   worlds while the relaxed network fitted them markedly better.
+2. BIRN-Physics variant `monotone` (non-negative orders in the reactant amounts `Q` and `E`,
+   justified because a rate should not grow as its reactants are depleted), after the `free`
+   variant of `aging-physics-v1` diverged at 50 °C in a development example. Primary variant
+   chosen by a rule stated before calibration (lower calibration extrapolation RMSE):
+   `monotone` 3.42 pp vs `free` 3.84 pp; both are evaluated.
+3. Thresholds of both detectors calibrated per budget to 5 % false alarms on calibration
+   `known` worlds; the BIRN step limit (600) is part of the calibrated procedure even though
+   15 % of `monotone` fits reach it.
+4. Levenberg–Marquardt from `optimistix` (already a dependency of `diffrax`, now declared
+   explicitly) instead of mini-batch optimisers: every term is a residual and the Gauss–Newton
+   matrix gives the Laplace evidence and the marginal uncertainties.
+
+**Stop rule.** If Q2 (optimised vs random) is not supported, no adaptive phase.
