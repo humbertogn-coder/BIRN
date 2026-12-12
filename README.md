@@ -86,6 +86,8 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/PLANT_RESULTS.md` — results of its Phases 2 and 3 (pre-registered outcome: not supported)
 - `docs/AGING_PROTOCOL.md` — synthetic ageing study: physics knowledge vs scarce data, extrapolation, mechanisms
 - `docs/AGING_RESULTS.md` — its results (correct rate laws help; BIRN-Physics only partly)
+- `docs/INTERROGATION_PROTOCOL.md` — batch design of ageing experiments to identify mechanisms on virtual batteries
+- `docs/INTERROGATION_RESULTS.md` — its results (large gain with correct models, none under mis-specification)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

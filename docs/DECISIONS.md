@@ -647,3 +647,29 @@ modified).
    matrix gives the Laplace evidence and the marginal uncertainties.
 
 **Stop rule.** If Q2 (optimised vs random) is not supported, no adaptive phase.
+
+## D-0042 — Outcome of `interrogation-v1` (2026-12-11, closed)
+
+**Run.** 4800/4800 campaigns, 0 failed, from the frozen commit `360f203` (one cloud restart;
+resumed from the same code, no duplicates). Results: `docs/INTERROGATION_RESULTS.md`.
+
+| Question | Outcome |
+|---|---|
+| Q1 varied vs constant protocols | supported only in correctly specified worlds (6/22; 4/6 known, 2/16 mis-specified) |
+| Q2 optimised vs random protocols | supported only in correctly specified worlds (6/22; 4/6 known, 2/16 mis-specified; 2 reversed) |
+| Q3 BIRN-Physics as a predictor | not supported (2/4: better with wrong-form rate laws, not with a missing mechanism) |
+| Q4 relaxation vs residual detection | not supported (2/4: better for wrong-form rate laws, worse for a missing mechanism at 8 cells) |
+
+**Decision.** With correct models, experimental design gives a large advantage (one D-optimal
+cell estimates activation energies better than eight cells of a conventional constant
+matrix). Under mis-specification the advantage disappears, optimised designs give confident
+wrong answers, and model comparison within a closed family attributes a missing mechanism
+to an existing one. By the stop rule, **no adaptive phase**. BIRN-Physics is not pursued as a
+predictor in this line; its role as a detector of wrong rate laws (relaxation test) is
+recorded. The protocol text miscounted the mis-specified comparisons (14 instead of 16);
+the frozen code used 16 and the outcomes do not depend on it.
+
+**Possible follow-up (needs Carlos's decision; new pre-registered experiment):** designs for
+model criticism (maximise discrepancy between textbook and relaxed models, or detection
+power over plausible missing mechanisms, cold and hot), an open hypothesis family with a
+"none of the above" option, richer observables (voltage curves).

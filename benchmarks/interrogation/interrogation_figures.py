@@ -16,6 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import ticker
 
 HERE = Path(__file__).resolve().parent
 # categorical slots in fixed order (reference palette), plus a marker per strategy
@@ -54,6 +55,13 @@ def _style(ax):
     ax.tick_params(colors=TEXT, labelsize=8)
 
 
+def _plain_log(ax):
+    fmt = ticker.FuncFormatter(lambda v, _: f"{v:g}")
+    ax.yaxis.set_major_formatter(fmt)
+    ax.yaxis.set_minor_locator(ticker.LogLocator(base=10, subs=(2.0, 3.0, 5.0)))
+    ax.yaxis.set_minor_formatter(fmt)
+
+
 def metrics_vs_budget(summary, cfg, path):
     means = summary["means"]
     panels = [
@@ -77,6 +85,9 @@ def metrics_vs_budget(summary, cfg, path):
             ax.set_xticks(budgets, [str(b) for b in budgets])
             if metric in ("ea_err", "rmse"):
                 ax.set_yscale("log")
+                _plain_log(ax)
+            else:
+                ax.set_ylim(-0.02, 1.02)
             if i == 0:
                 ax.set_title(
                     kind if kind != "known" else "known (correct models)", color=TEXT, fontsize=10
@@ -98,7 +109,7 @@ def designs_figure(designs, path):
     levels = designs["levels"]
     order = ["constant", "constant_d", "d_optimal", "ds_optimal"]
     fig, axes = plt.subplots(1, 4, figsize=(11, 3.4), sharey=True)
-    cmap = matplotlib.colors.ListedColormap(["#a6cdf5", "#f2a600", "#ec4647"])
+    cmap = matplotlib.colors.ListedColormap(["#a6cdf5", "#e6e6e6", "#f7a77c"])
     for ax, name in zip(axes, order, strict=True):
         seqs = np.asarray(designs["strategies"][name]["sequences"])
         temp = np.array([[levels[k][0] for k in row] for row in seqs])
@@ -125,27 +136,36 @@ def designs_figure(designs, path):
     plt.close(fig)
 
 
-def birn_targets(summary, cfg, calib, path):
-    means = summary["means"]
+def birn_targets(rows, cfg, path, strategy="d_optimal", budget=8):
     names = ["0 °C/0.65C", "50 °C/0.65C", "25 °C/1.5C", "10 °C/1.0C"]
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.6), sharey=True)
+    colors = ("#257de0", "#f47230", "#00b894")
     for ax, kind in zip(axes, ("known", "partial", "unknown"), strict=True):
         _style(ax)
-        key = f"{kind}|d_optimal|8|medium"
-        vals = {"textbook (BMA)": means[key].get("rmse_targets")}
+        sub = [
+            r
+            for r in rows
+            if "failed" not in r
+            and r["kind"] == kind
+            and r["strategy"] == strategy
+            and r["budget"] == budget
+            and r["noise"] == cfg["primary_noise"]
+        ]
+        vals = {"textbook (BMA)": np.mean([r["bma_rmse_targets"] for r in sub], axis=0)}
         for v in cfg["fit"]["birn_variants"]:
-            vals[f"BIRN-Physics {v}"] = means[key].get(f"birn_rmse_targets_{v}")
+            vals[f"BIRN-Physics {v}"] = np.mean([r["birn"][v]["rmse_targets"] for r in sub], axis=0)
         x = np.arange(len(names))
-        width = 0.26
-        colors = ("#257de0", "#f47230", "#00b894")
+        width = 0.27
         for k, (lab, ys) in enumerate(vals.items()):
-            if ys is not None:
-                ax.bar(x + (k - 1) * width, ys, width - 0.02, color=colors[k], label=lab)
+            ax.bar(x + (k - 1) * width, ys, width - 0.03, color=colors[k], label=lab)
         ax.set_xticks(x, names, fontsize=7)
         ax.set_yscale("log")
-        ax.set_title(f"{kind}, D-optimal, 8 cells", fontsize=9, color=TEXT)
-    axes[0].set_ylabel("Extrapolation RMSE (pp)", fontsize=9, color=TEXT)
-    axes[0].legend(frameon=False, fontsize=7)
+        _plain_log(ax)
+        ax.set_title(
+            f"{kind}, {LABELS[strategy]}, {budget} cells (n = {len(sub)})", fontsize=9, color=TEXT
+        )
+    axes[0].set_ylabel("Extrapolation RMSE, mean (pp)", fontsize=9, color=TEXT)
+    axes[0].legend(frameon=False, fontsize=7, loc="upper left")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -154,15 +174,13 @@ def birn_targets(summary, cfg, calib, path):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     runner = _load("interrogation_runner_f", "run.py")
-    calibration = _load("interrogation_calibration_f", "interrogation_calibrate.py")
     cfg = runner.load_config(argv[0])
     directory = runner.out_dir(cfg, "evaluation")
     summary = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
-    calib = json.loads(calibration.calibration_path(cfg).read_text(encoding="utf-8"))
     designs = json.loads(runner.design_path(cfg).read_text(encoding="utf-8"))
     metrics_vs_budget(summary, cfg, directory / "interrogation_metrics_vs_budget.png")
     designs_figure(designs, directory / "interrogation_designs.png")
-    birn_targets(summary, cfg, calib, directory / "interrogation_birn_targets.png")
+    birn_targets(runner.read_rows(directory), cfg, directory / "interrogation_birn_targets.png")
     print("figures written to", directory)
 
 

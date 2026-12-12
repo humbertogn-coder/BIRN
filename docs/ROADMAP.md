@@ -121,3 +121,14 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
       gives a real advantage; BIRN-Physics only for extrapolation with enough data
 - [ ] Possible follow-up (new pre-registered experiment): noise-scaled likelihood, temperature
       steps within cells, mis-specified generators
+
+## Interrogation, batch design (`docs/INTERROGATION_PROTOCOL.md`)
+
+- [x] Phase 0: virtual batteries (known, partially known, unknown mechanisms), hypothesis
+      family, relaxed BIRN-Physics, batch designs, noise estimated from data, calibration on
+      separate worlds, frozen protocol (2026-12-11, D-0041)
+- [x] Phase 1: batch comparison of constant, random and information-based designs
+      (`docs/INTERROGATION_RESULTS.md`, D-0042): advantage only with correct models
+- [ ] Adaptive phase — not justified by the stop rule (Q2 not supported)
+- [ ] Possible follow-up (Carlos's decision): designs for model criticism, open hypothesis
+      family, richer observables

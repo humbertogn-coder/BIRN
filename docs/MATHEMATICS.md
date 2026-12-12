@@ -334,3 +334,46 @@ conditions and conservation; residuals of the mechanistic ODEs in cycle number,
 Gauss–Newton Fisher information is `F = Jᵀ J` with `J = ∂r/∂θ` and residuals scaled by the
 true noise standard deviations; Cramér–Rao standard errors are `sqrt(diag(F⁺))`. A small
 eigenvalue of `F` is a direction in parameter space that the training data do not determine.
+
+## 13. Design and inference for interrogation (`birn.interrogation`, `interrogation-v1`)
+
+**Protocols.** A cell's protocol is piecewise constant: segment `k` (50 cycles) has
+temperature `T_k` and charge rate `I_{c,k}`; the per-cycle transitions of §12 are applied with
+the conditions of the current cycle, so the textbook models stay exact on varying protocols.
+
+**Posterior as least squares.** For hypothesis `h` with active global parameters `θ_h` and
+per-cell log multipliers `z_c`, the negative log posterior is `½‖r(x)‖²` with
+`r = [ (Q − Q̂)/σ̂_Q, (ε − ε̂)/σ̂_ε, (θ_h − μ_h)/s_h, z/0.3 ]`. It is minimised by
+Levenberg–Marquardt. With `J = ∂r/∂x` at the MAP `x̂`, the Laplace approximation gives
+`log p(y | h) ≈ −½‖r(x̂)‖² − Σ log s_h − 3B log 0.3 − ½ log det(JᵀJ) + const`, where the
+constant (likelihood normalisation with the same `σ̂` for every hypothesis) cancels in the
+posterior `p(h | y) ∝ p(y | h)`. Marginal standard errors are `sqrt(diag((JᵀJ)⁻¹))` for the
+`θ` block, i.e. with the latents integrated out.
+
+**Noise from data.** For a smooth signal the second difference `Δ²y_n = Δ²f_n + e_{n+1} −
+2e_n + e_{n−1}` is dominated by noise of variance `6σ²`; `σ̂ = 1.4826 · MAD(Δ²y) / √6`
+(robust to the jumps at segment boundaries), pooled over the cells of a campaign.
+
+**Marginal cell information.** For one cell with protocol `u`, `J_u = ∂(outputs/σ)/∂(θ, z)`
+and `F = J_uᵀ J_u = [[F_θθ, F_θz], [F_zθ, F_zz]]`. Eliminating the cell's latents with
+their prior gives `M_u = F_θθ − F_θz (F_zz + I/0.3²)⁻¹ F_zθ`. Cells are independent, so a
+design's posterior precision is `A = P0 + Σ_c M_{u_c}` with `P0` the prior precision.
+
+**Criteria.** D: `E_θ[log det A]`. Ds for the parameter subset `s`:
+`E_θ[−log det (A⁻¹)_ss]`, the information about `s` after accounting for all other
+parameters. `E_θ` is the average over 32 prior draws (pseudo-Bayesian design). The D criterion is
+monotone submodular in the set of cells (log det of a sum of PSD terms), so greedy selection
+has the usual `1 − 1/e` guarantee; the Ds criterion has no such guarantee. Designs are built
+greedily, allowing repeated protocols, so a design for `B` cells is the prefix of the design
+for `B + 1`.
+
+**Detection statistics.** (i) Block misfit: with standardised residuals averaged over blocks
+of `L = 10` cycles, `b = √L · mean`, `T = (Σ b² − n_b)/√(2 n_b)` (≈ N(0,1) for white residuals;
+fitted parameters shift it, hence empirical thresholds). (ii) Relaxation: `Δ = min_h ½‖r_h‖² −
+½‖r_BIRN‖²`, the improvement in negative log posterior when the rate laws are relaxed to
+generalized mass action. For nested models `2Δ` would be a likelihood-ratio statistic; here
+the priors differ and BIRN lacks crosstalk, so thresholds are calibrated empirically.
+
+**Monotone BIRN orders.** Orders in the reactant amounts `Q` and `E` are
+`3 tanh(0.05 softplus(u/0.05)/3) ∈ [0, 3)`, so `r ∝ Q^a E^b` cannot diverge as `Q` or `E`
+→ 0; a textbook zero order is represented by `u = −0.15` (order 0.0024).

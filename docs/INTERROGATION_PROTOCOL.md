@@ -160,6 +160,9 @@ and the CI excludes 0. A detection advantage also requires A's false-alarm rate 
 **Comparisons** at the decision budgets **B = 2 and 4**: `p_true`, `ea_err`, `rmse` in
 `known`, `partial`, `unknown`; `detect` in `partial`, `unknown` — 11 × 2 = **22**, of which
 14 in mis-specified worlds and 6 in `known` worlds.
+_(Erratum added 2026-12-11 after evaluation: the correct count is 16 mis-specified
+comparisons, and the frozen analysis code requires 8 of 16; see
+`docs/INTERROGATION_RESULTS.md` §1. Outcomes are the same under either reading.)_
 
 - **Q1 (varied vs constant):** A = `random`, B = `constant`.
 - **Q2 (optimised vs random):** A = `ds_optimal` for `p_true` and `detect`, `d_optimal` for
