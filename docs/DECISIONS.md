@@ -673,3 +673,30 @@ the frozen code used 16 and the outcomes do not depend on it.
 model criticism (maximise discrepancy between textbook and relaxed models, or detection
 power over plausible missing mechanisms, cold and hot), an open hypothesis family with a
 "none of the above" option, richer observables (voltage curves).
+
+## D-0043 — Freeze of `criticism-v1` (2026-12-12, active)
+
+**Request (Carlos, 2026-12-12).** A synthetic-only result is not enough for a publication;
+start with PyBaMM. Goal agreed in plain words: test whether a method, with few cells and
+well-chosen tests, notices when the simple textbook ageing model is not enough and says where
+it fails, on realistic virtual batteries we did not write ourselves (PyBaMM), and whether
+voltage-curve diagnostics help more than design.
+
+**Decision.** Protocol `docs/CRITICISM_PROTOCOL.md`; designs frozen in `b57d755` before any
+evaluation world was simulated; thresholds and decision code frozen in the next commit,
+before any evaluation campaign was fitted or any evaluation output inspected (evaluation
+simulations were already running from the frozen designs). PyBaMM runs in its own
+environment (`.venv-pybamm`, PyBaMM 26.12.0.0); the JAX code never imports it.
+
+**Choices made on development and calibration worlds:**
+1. World types `sei`, `plating` (fast dead-lithium formation), `cracking`; PyBaMM's
+   "irreversible" plating and slow dead-lithium plating were rejected (first-charge loss of
+   ~5 %; indistinguishable from `sei`).
+2. Textbook model SEI-only: no textbook plating law fitted the PyBaMM plating worlds (plating
+   loss nearly independent of charge rate, strongest when cold), so plating is a missing
+   mechanism. The first cycle of each segment is not used (it follows a 25 °C charge).
+3. Extension E5 (cold loss) added to the library after pilot fits of a plating world.
+4. Detection thresholds per design: pooled thresholds gave false alarms from 0 to 15 %
+   across designs on calibration `sei` worlds.
+5. Memory: PyBaMM output sampled every 10 minutes (4.6 GB to 0.46 GB per simulation, same
+   capacities to 4 decimals).
