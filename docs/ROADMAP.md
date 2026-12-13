@@ -7,53 +7,82 @@ its acceptance gate passes with recorded evidence in `docs/STATUS.md`. Legend:
 ## Phase 0 — Setup and prior art
 
 - [x] Repository skeleton, master spec at `docs/PROJECT_MASTER.md`, `AGENTS.md`, README
-- [x] Packaging (`pyproject.toml`), `environment.yml`, `.gitignore`, CI workflow (not yet run)
+- [x] Packaging (`pyproject.toml`), `environment.yml`, `.gitignore`, CI workflow (green on the scaffold commit on `main`, 2026-12-10; not yet run on the full code)
 - [x] Decision log, status, roadmap
-- [~] `docs/LITERATURE.md` skeleton — references listed but **not verified** (no web access)
+- [~] `docs/LITERATURE.md` — external search of 2026-12-10 recorded as second-hand evidence;
+      no source opened by a project member yet (D-0035)
 - [ ] Prior-art search (RNCRN, CRNN, ChemReservoir, coupled CSTR computing, graph neural ODEs,
       LTC/CfC, NEAT/pruning) with query log
 - [ ] Public data inventory: Stanford/Sakuu Li-metal (OSF 5DQWG) licence, schema, CE fields
-- [ ] Private GitHub repository `BIRN` created under Carlos's account; first push
-- [ ] Clean CPU install confirmed on Carlos's Windows/Anaconda machine
+- [x] Private GitHub repository `BIRN` under Carlos's account; all branches pushed 2026-12-10
+- [x] Clean CPU install confirmed on Carlos's Windows/Anaconda machine (2026-12-08)
 
 **Gate:** confirmed workspace/remote, clean CPU environment, verified references and public
 data provenance; no unauthorized publication.
 
 ## Phase 1 — Mathematical core (minimum prototype)
 
-- [ ] Stoichiometry with separate reactant orders and product coefficients; conservation laws
-- [ ] Mass-action kinetics with positive parameterization; zero-safe derivatives
-- [ ] Batch, constant-volume CSTR, compartments with passive and directed transport
-- [ ] Topology builders: none, chain, ring, star, complete
-- [ ] Fixed-step RK4 and Diffrax adaptive solvers (Tsit5, Dopri5, Kvaerno5)
-- [ ] Reference motifs: `A -> B`, `A + B -> P`, four-species memory motif, linear ablation
-- [ ] Tests: analytic solutions, CSTR transient, unequal-volume exchange, conservation,
+- [x] Stoichiometry with separate reactant orders and product coefficients; conservation laws
+- [x] Mass-action kinetics with positive parameterization; zero-safe derivatives
+- [x] Batch, constant-volume CSTR, compartments with passive and directed transport
+- [x] Topology builders: none, chain, ring, star, complete
+- [x] Fixed-step RK4 and Diffrax adaptive solvers (Tsit5, Dopri5, Kvaerno5)
+- [x] Reference motifs: `A -> B`, `A + B -> P`, four-species memory motif, linear ablation
+- [x] Tests: analytic solutions, CSTR transient, unequal-volume exchange, conservation,
       open-system accounting, finite-difference and analytic gradients
-- [ ] Reproducible example with run manifest
+- [x] Reproducible example with run manifest
 - [ ] Unequal-volume *flow* between tanks (tanks-in-series convection) — deferred
 - [ ] Additional kinetics (Michaelis–Menten, Hill, inhibition, Arrhenius) with tests
+- [x] Fresh install + tests + example on Carlos's Windows machine (Python 3.12; 61/63 metrics bit-identical to Linux)
 
 **Gate:** analytic errors and conservation within predeclared tolerances; FD gradients
 agree; no unexplained negative states; tests and example pass on a fresh install.
 
+**Gate status (2026-12-08):** met on Linux (fresh clone, Python 3.12 and 3.13) and on native
+Windows 11 (Python 3.12); results in `docs/STATUS.md`.
+
 ## Phase 2 — Trainable fixed networks
 
-- [ ] Input encoding (nonnegative, signed split channels), readout, `ReactorNetwork` API
-- [ ] Training loop (Optax), configs, seeds, run manifests
-- [ ] Static nonlinear tasks (XOR, nonlinear regression) and a memory task (delay/NARMA-10)
-- [ ] Baselines: persistence, MLP, GRU
+- [x] Input encoding (nonnegative initial/feed concentrations, signed split helper), linear readout
+- [x] Training loop (Optax AdamW, clipping, validation selection, failure flag), configs, seeds, manifests
+- [x] Static nonlinear tasks (XOR checkerboard, Friedman #1) and temporal tasks (delay-3, NARMA-10)
+- [x] Baselines: trivial, logistic/ridge, ridge on lags, MLP, GRU (parameter-matched and larger)
+- [x] Frozen pilot `phase2-pilot-v1` run and documented (`docs/STATUS.md`)
+- [ ] Estimator-style `ReactorNetwork` API (`fit`/`predict`/`forecast`) — deferred (D-0024)
 
-**Gate:** held-out performance beats a trivial baseline on one nonlinear and one temporal
-task, or the failure is documented and debugged.
+**Gate:** held-out performance exceeds a trivial baseline on at least one nonlinear and one
+temporal task. **Status (2026-12-08): passed** on all four tasks; BIRN remains well below
+MLP/GRU and below lag regression on temporal tasks.
 
 ## Phase 3 — Topology and matched-budget comparison
 
-- [ ] Single vs compartmental (matched states/parameters), chain/ring/sparse, batch vs CSTR,
-      rate initialization, fixed vs trained kinetics, Neural ODE baseline, seeds
+- [x] Single vs compartmental (N = 1, 4, 8), disconnected control, unstructured monolithic CRN
+- [x] Topologies (none, chain, ring, complete) and rate-initialization ranges (reservoir screening)
+- [x] Fixed (reservoir) vs trained kinetics; concentration-scale ablation; 2× budget check
+- [x] Neural ODE baseline; equivalence compartments ↔ monolithic network (proof + test)
+- [ ] Batch vs CSTR comparison for static tasks — not applicable to the current static model; deferred
+- [ ] Learned topology (trainable edge masks) — deferred
+
+**Gate:** matched-budget comparison with error, cost and seed variability; explain where
+compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/STATUS.md`.
+
+## Phase 3b — Quick fixes (2026-12-09)
+
+- [x] Variable-projection training (closed-form readout) — large improvement (D-0029)
+- [x] Inputs into all species — no clear effect once training is fixed
+- [x] Fair re-comparison `phase3c-fair-v1`: closed-form readout for every model — BIRN ≈ Neural ODE,
+      > MLP-16 (Friedman, at noise ceiling); > GRU-4 but ≪ GRU-16 (NARMA-10)
 
 ## Phase 4 — Coulombic-efficiency benchmark
 
-- [ ] Public Li-metal data pipeline, grouped splits, leakage tests, CE baselines, BIRN-General
+- [x] Public Li-metal data obtained (manual download), manifest with checksums, audit script and report
+- [~] Licence: data article is CC BY-NC 4.0; OSF record licence not read (no redistribution)
+- [x] Target definition approved (D-0031): capacity retention + smoothed inefficiency
+- [x] Grouped splits, leakage tests, baselines and BIRN-Physics on real data
+      (`phase4b-sakuu-forecast-v1`): BIRN-Physics not distinguishable from the best baseline
+- [ ] Use the voltage/current time series (currently unused) as observables
+- [x] 4a: BIRN-Physics go/no-go on synthetic cells — draft superseded by `aging-physics-v1`
+      (D-0039)
 
 ## Phase 5 — Scientific extensions
 
@@ -66,3 +95,51 @@ task, or the failure is documented and debugged.
 ## Phase 7 — Optional future research
 
 - [ ] PFR, fed-batch, stochastic kinetics, temperature, population dynamics, Li–SPAN
+
+## BIRN-Plant extension (specification: `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md`)
+
+- [x] Plant Phase 0 — audit of the repository and of the earlier tubular work, literature
+      overlap recorded, conventions and gates in `docs/PLANT_PROTOCOL.md` (2026-12-10)
+- [x] Plant Phase 1 — exact primitives in `birn.plant` (mixed tank and bank, causal
+      interpolated delay, tanks in series with exact transition and residence-time density,
+      second-order batch map, mixer/splitter/separator), tests, example, CPU timing
+      (2026-12-10). **Stop for review.**
+- [x] Approval of the Phase 2 proposal and primary outcome by Carlos (2026-12-10)
+- [x] Plant Phase 2 — `plant-phase2-memory-v1`: calibration done; tanks in series lose to the
+      discrete gamma memory; tank bank ≡ diagonal state-space model (`docs/PLANT_RESULTS.md`)
+- [x] Plant Phase 3 — `plant-phase3-hybrid-v1`: **decision rule not met; broad claim dropped**
+      (D-0038)
+- [ ] Plant Phases 4–7 — not started and not justified by the Phase 3 outcome; a new,
+      narrower, pre-registered question would be needed (for example parameter efficiency of
+      delay-plus-product models on tasks without built-in product structure)
+
+## Ageing physics study (`docs/AGING_PROTOCOL.md`)
+
+- [x] Generator with known mechanisms, seven models, fitting, tests, calibration on separate
+      cells, frozen protocol and decision rules (2026-12-11, D-0039)
+- [x] Run `aging-physics-v1` and report (`docs/AGING_RESULTS.md`, D-0040): rate-law knowledge
+      gives a real advantage; BIRN-Physics only for extrapolation with enough data
+- [ ] Possible follow-up (new pre-registered experiment): noise-scaled likelihood, temperature
+      steps within cells, mis-specified generators
+
+## Interrogation, batch design (`docs/INTERROGATION_PROTOCOL.md`)
+
+- [x] Phase 0: virtual batteries (known, partially known, unknown mechanisms), hypothesis
+      family, relaxed BIRN-Physics, batch designs, noise estimated from data, calibration on
+      separate worlds, frozen protocol (2026-12-11, D-0041)
+- [x] Phase 1: batch comparison of constant, random and information-based designs
+      (`docs/INTERROGATION_RESULTS.md`, D-0042): advantage only with correct models
+- [ ] Adaptive phase — not justified by the stop rule (Q2 not supported)
+- [ ] Possible follow-up (Carlos's decision): designs for model criticism, open hypothesis
+      family, richer observables
+
+## Model criticism on PyBaMM (`docs/CRITICISM_PROTOCOL.md`)
+
+- [x] PyBaMM DFN ground truth (SEI, plating, cracking worlds), SEI-only textbook model,
+      relaxed network, extension library, voltage-curve diagnostics, designs, frozen
+      protocol (D-0043)
+- [x] Evaluation (`docs/CRITICISM_RESULTS.md`, D-0044): temperature variation within a cell
+      is what detects missing mechanisms; no registered advantage for criticism design,
+      diagnostics or relaxed extrapolation (ceiling)
+- [ ] Possible follow-up (Carlos's decision): dose-response with weaker mechanisms;
+      observables that separate plating from cracking; real data

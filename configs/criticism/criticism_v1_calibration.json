@@ -1,0 +1,223 @@
+{
+ "rows": 360,
+ "failed": 0,
+ "n_sei": 360,
+ "false_alarm": 0.05,
+ "thresholds": {
+  "1": {
+   "basic": {
+    "conventional": {
+     "library_stat": 3.702230386962986,
+     "relax_stat": 2.324410174017987,
+     "misfit": 1.8550337417335307
+    },
+    "d_optimal": {
+     "library_stat": 6.520540532710509,
+     "relax_stat": 3.8477667938143685,
+     "misfit": 0.06725239794242512
+    },
+    "criticism": {
+     "library_stat": 7.6477551225002935,
+     "relax_stat": 2.5478690003286366,
+     "misfit": 1.658257072505099
+    }
+   },
+   "diag": {
+    "conventional": {
+     "library_stat": 3.672440812829519,
+     "relax_stat": 2.1379777290903985,
+     "misfit": 1.8537115905368549
+    },
+    "d_optimal": {
+     "library_stat": 6.394804855127433,
+     "relax_stat": 4.141916527589405,
+     "misfit": 0.07525940853108934
+    },
+    "criticism": {
+     "library_stat": 7.593113906428664,
+     "relax_stat": 2.768596451928972,
+     "misfit": 1.6560038211073163
+    }
+   }
+  },
+  "2": {
+   "basic": {
+    "conventional": {
+     "library_stat": 2.419559726839676,
+     "relax_stat": 2.327558629467224,
+     "misfit": 1.8628417892430726
+    },
+    "d_optimal": {
+     "library_stat": 6.620434371851344,
+     "relax_stat": 5.099728398858696,
+     "misfit": 1.8906075674850054
+    },
+    "criticism": {
+     "library_stat": 7.405900752059271,
+     "relax_stat": 5.565326569467229,
+     "misfit": 3.108674198694082
+    }
+   },
+   "diag": {
+    "conventional": {
+     "library_stat": 2.7064503468042242,
+     "relax_stat": 2.9656560799849685,
+     "misfit": 1.8720867308354348
+    },
+    "d_optimal": {
+     "library_stat": 6.500201601212073,
+     "relax_stat": 4.536182364287448,
+     "misfit": 1.9764440967376138
+    },
+    "criticism": {
+     "library_stat": 7.271199340097419,
+     "relax_stat": 5.724792419522604,
+     "misfit": 3.105407892498211
+    }
+   }
+  },
+  "4": {
+   "basic": {
+    "conventional": {
+     "library_stat": 3.295927838555152,
+     "relax_stat": 4.947739900412039,
+     "misfit": 1.812989121937575
+    },
+    "d_optimal": {
+     "library_stat": 5.720533122769885,
+     "relax_stat": 6.065320858780399,
+     "misfit": 1.9600492704542525
+    },
+    "criticism": {
+     "library_stat": 13.791117048771738,
+     "relax_stat": 10.70402534613658,
+     "misfit": 3.520829403175852
+    }
+   },
+   "diag": {
+    "conventional": {
+     "library_stat": 4.883226144158047,
+     "relax_stat": 3.9679852693595095,
+     "misfit": 1.908392648466315
+    },
+    "d_optimal": {
+     "library_stat": 5.628899981822452,
+     "relax_stat": 6.34617798239946,
+     "misfit": 1.9853406225188326
+    },
+    "criticism": {
+     "library_stat": 13.977262535505249,
+     "relax_stat": 11.411828399751196,
+     "misfit": 3.44057186687014
+    }
+   }
+  }
+ },
+ "false_alarm_by_strategy": {},
+ "pooled_false_alarm_by_strategy": {
+  "1|basic|conventional": {
+   "library_stat": 0.0,
+   "relax_stat": 0.025,
+   "misfit": 0.1
+  },
+  "1|basic|d_optimal": {
+   "library_stat": 0.05,
+   "relax_stat": 0.075,
+   "misfit": 0.0
+  },
+  "1|basic|criticism": {
+   "library_stat": 0.1,
+   "relax_stat": 0.05,
+   "misfit": 0.05
+  },
+  "1|diag|conventional": {
+   "library_stat": 0.0,
+   "relax_stat": 0.025,
+   "misfit": 0.1
+  },
+  "1|diag|d_optimal": {
+   "library_stat": 0.05,
+   "relax_stat": 0.075,
+   "misfit": 0.0
+  },
+  "1|diag|criticism": {
+   "library_stat": 0.1,
+   "relax_stat": 0.05,
+   "misfit": 0.05
+  },
+  "2|basic|conventional": {
+   "library_stat": 0.0,
+   "relax_stat": 0.0,
+   "misfit": 0.025
+  },
+  "2|basic|d_optimal": {
+   "library_stat": 0.025,
+   "relax_stat": 0.05,
+   "misfit": 0.05
+  },
+  "2|basic|criticism": {
+   "library_stat": 0.125,
+   "relax_stat": 0.1,
+   "misfit": 0.075
+  },
+  "2|diag|conventional": {
+   "library_stat": 0.0,
+   "relax_stat": 0.0,
+   "misfit": 0.0
+  },
+  "2|diag|d_optimal": {
+   "library_stat": 0.025,
+   "relax_stat": 0.05,
+   "misfit": 0.05
+  },
+  "2|diag|criticism": {
+   "library_stat": 0.125,
+   "relax_stat": 0.1,
+   "misfit": 0.1
+  },
+  "4|basic|conventional": {
+   "library_stat": 0.0,
+   "relax_stat": 0.0,
+   "misfit": 0.025
+  },
+  "4|basic|d_optimal": {
+   "library_stat": 0.0,
+   "relax_stat": 0.0,
+   "misfit": 0.025
+  },
+  "4|basic|criticism": {
+   "library_stat": 0.15,
+   "relax_stat": 0.15,
+   "misfit": 0.1
+  },
+  "4|diag|conventional": {
+   "library_stat": 0.0,
+   "relax_stat": 0.0,
+   "misfit": 0.025
+  },
+  "4|diag|d_optimal": {
+   "library_stat": 0.0,
+   "relax_stat": 0.0,
+   "misfit": 0.025
+  },
+  "4|diag|criticism": {
+   "library_stat": 0.15,
+   "relax_stat": 0.15,
+   "misfit": 0.1
+  }
+ },
+ "noise_ratio": {
+  "q": [
+   0.8288502989446037,
+   1.0001200462158382,
+   1.1851151723972397
+  ],
+  "eps": [
+   0.8350593004580436,
+   0.9959935490733164,
+   1.2389950919953685
+  ]
+ },
+ "all_starts_converged": 0.9618518518518518,
+ "seconds_per_campaign": 1.1697222222222223
+}
