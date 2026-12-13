@@ -1,0 +1,85 @@
+{
+ "status": "DRAFT - not frozen and not run. A calibration on separate calibration-only cells showed that the first mechanism (birn.physics.LiMetalCycleModel) is not yet competitive; see docs/DECISIONS.md D-0032.",
+ "experiment_id": "phase4a-physics-gonogo-v1",
+ "description": "Go/no-go for BIRN-Physics on synthetic lithium-metal cells. A mechanism-structured mass-action model with named species is compared with a GRU forecaster, ridge regression and trivial baselines on CE forecasting from the first K cycles, as a function of the number of training cells and under extrapolation to an unseen current density. The generator (birn.synthetic_li_metal) is independent NumPy code with non-mass-action laws. Frozen before any test-set evaluation; hyperparameters calibrated on a separate calibration replicate using validation cells only.",
+ "data": {
+  "n_cycles": 120,
+  "observed_cycles": 20,
+  "train_currents": [
+   0.5,
+   1.0,
+   2.0
+  ],
+  "extrapolation_current": 3.0,
+  "n_train": [
+   4,
+   8,
+   32
+  ],
+  "n_val_rule": "max(2, n_train // 2), currents cycled like training",
+  "n_test": 30,
+  "replicates": [
+   0,
+   1,
+   2
+  ],
+  "seeds": {
+   "train": 1000,
+   "val": 2000,
+   "test_in": 3001,
+   "test_extrap": 3002
+  },
+  "seed_rule": "train/val seed = base + 100 * replicate + n_train; test sets are fixed and shared by all runs"
+ },
+ "target": "inefficiency in percentage points, 100 * (1 - CE); never clipped",
+ "physics": {
+  "steps": 1500,
+  "eval_every": 50,
+  "learning_rate_grid": [
+   0.01,
+   0.03
+  ],
+  "clip_norm": 1.0,
+  "latent_prior": 1.0,
+  "inner_steps": 150,
+  "inner_learning_rate": 0.1,
+  "init_jitter": 0.2,
+  "check_solver": {
+   "method": "tsit5",
+   "rtol": 1e-09,
+   "atol": 1e-11,
+   "max_steps": 100000
+  }
+ },
+ "gru": {
+  "steps": 3000,
+  "eval_every": 100,
+  "learning_rate_grid": [
+   0.003,
+   0.01
+  ],
+  "hidden_grid": [
+   8,
+   32
+  ],
+  "clip_norm": 1.0,
+  "weight_decay": 0.0001
+ },
+ "ridge": {
+  "alpha_grid": [
+   0.01,
+   0.1,
+   1.0,
+   10.0,
+   100.0
+  ],
+  "features": "first K inefficiencies, j, j^2 (standardized)"
+ },
+ "metric": "per-cell RMSE of CE (percentage points) over forecast cycles K+1..n_cycles, averaged over test cells (macro); also early (K+1..50) and late (51..n_cycles) segments",
+ "gate": {
+  "clearly_better": "difference of replicate means > sum of replicate SDs (n = 3; descriptive)",
+  "few_data": "BIRN-Physics clearly better than the best baseline on in-distribution test cells at n_train = 4 or 8",
+  "extrapolation": "BIRN-Physics clearly better than the best baseline on extrapolation test cells at any n_train",
+  "decision": "GO if few_data or extrapolation holds (STRONG GO if both); NO-GO otherwise"
+ }
+}

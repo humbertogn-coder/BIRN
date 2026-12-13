@@ -1,0 +1,18 @@
+{
+  "experiment": "interrogation-v1",
+  "description": "Batch (non-adaptive) design of ageing experiments for mechanism identification on virtual batteries. Protocol: docs/INTERROGATION_PROTOCOL.md",
+  "worlds": {
+    "evaluation": {"seed_base": 2026121200, "known_per_hypothesis": 20, "partial": 40, "unknown": 40},
+    "calibration": {"seed_base": 99100, "known_per_hypothesis": 10, "partial": 10, "unknown": 10}
+  },
+  "strategies": ["constant", "constant_d", "random", "d_optimal", "ds_optimal"],
+  "budgets": [1, 2, 4, 8],
+  "noise": {"low": [0.001, 1e-05], "medium": [0.003, 0.0001], "high": [0.01, 0.001]},
+  "primary_noise": "medium",
+  "robustness": {"noise": ["low", "high"], "budget": 4, "birn": false},
+  "design": {"prior_draws": 32, "prior_seed": 2026121150, "max_cells": 8},
+  "fit": {"textbook_starts": 4, "textbook_max_steps": 400, "birn_starts": 4, "birn_max_steps": 600,
+          "birn_variants": ["monotone", "free"]},
+  "detection": {"false_alarm": 0.05},
+  "bootstrap": {"resamples": 10000, "seed": 2026121199}
+}

@@ -1,0 +1,251 @@
+{
+ "dataset_id": "sakuu_osf_5dqwg",
+ "title": "Lithium-metal battery degradation dataset from continuous cycling experiments",
+ "source_url": "https://osf.io/5dqwg/",
+ "doi": "10.17605/OSF.IO/5DQWG",
+ "article": {
+  "citation": "M. Uppaluri, W. Ma, L. Xu, N. Aliahmad, A. Saatchi, K. Littau, S. Onori, Data in Brief 61 (2025) 111787",
+  "doi": "10.1016/j.dib.2025.111787",
+  "license": "CC BY-NC 4.0 (the article)"
+ },
+ "retrieved": "2026-12-09, downloaded manually by the project lead as the OSF storage archive",
+ "license": "Data article: CC BY-NC 4.0. The licence of the OSF data record itself is not stated in the article and has NOT been read on the OSF page; treat the data as non-commercial, attribution required, and do not redistribute it.",
+ "archive": {
+  "name": "5dqwg-osfstorage-archive.zip",
+  "bytes": 205175657,
+  "sha256": "bfcc456c86161fafd624e9e90447ff1f94a059f56b3059c98305e1d14454ad9e"
+ },
+ "local_path": "data/raw/sakuu/ (ignored by Git)",
+ "files": [
+  {
+   "name": "Group 1/G1-Cell1_capacity_degradation.mat",
+   "bytes": 14013,
+   "crc32": "b91a9cab"
+  },
+  {
+   "name": "Group 1/G1-Cell2_capacity_degradation.mat",
+   "bytes": 13878,
+   "crc32": "5c7a8d19"
+  },
+  {
+   "name": "Group 1/G1-Cell3_capacity_degradation.mat",
+   "bytes": 13571,
+   "crc32": "979683b0"
+  },
+  {
+   "name": "Group 1/G1-Cell4_capacity_degradation.mat",
+   "bytes": 16468,
+   "crc32": "bb49dc75"
+  },
+  {
+   "name": "Group 1/G1-Cell5_capacity_degradation.mat",
+   "bytes": 15116,
+   "crc32": "0a55137c"
+  },
+  {
+   "name": "Group 1/G1-Cell6_capacity_degradation.mat",
+   "bytes": 19147,
+   "crc32": "b3e1d3dd"
+  },
+  {
+   "name": "Group 1/G1_Cell1_Data.mat",
+   "bytes": 12559485,
+   "crc32": "94db897f"
+  },
+  {
+   "name": "Group 1/G1_Cell2_Data.mat",
+   "bytes": 12507805,
+   "crc32": "e02b7b52"
+  },
+  {
+   "name": "Group 1/G1_Cell3_Data.mat",
+   "bytes": 12538357,
+   "crc32": "e50a3cb3"
+  },
+  {
+   "name": "Group 1/G1_Cell4_Data.mat",
+   "bytes": 8306242,
+   "crc32": "a90a1f48"
+  },
+  {
+   "name": "Group 1/G1_Cell5_Data.mat",
+   "bytes": 7497815,
+   "crc32": "cab3db94"
+  },
+  {
+   "name": "Group 1/G1_Cell6_Data.mat",
+   "bytes": 9585734,
+   "crc32": "7377296a"
+  },
+  {
+   "name": "Group 2/G2-Cell1_capacity_degradation.mat",
+   "bytes": 12104,
+   "crc32": "842b88ad"
+  },
+  {
+   "name": "Group 2/G2-Cell2_capacity_degradation.mat",
+   "bytes": 7787,
+   "crc32": "ef9f3c3e"
+  },
+  {
+   "name": "Group 2/G2-Cell3_capacity_degradation.mat",
+   "bytes": 12674,
+   "crc32": "b802e1b8"
+  },
+  {
+   "name": "Group 2/G2-Cell4_capacity_degradation.mat",
+   "bytes": 8387,
+   "crc32": "f48bd087"
+  },
+  {
+   "name": "Group 2/G2-Cell5_capacity_degradation.mat",
+   "bytes": 7882,
+   "crc32": "cafc33da"
+  },
+  {
+   "name": "Group 2/G2_Cell1_Data.mat",
+   "bytes": 11594170,
+   "crc32": "3caa11f4"
+  },
+  {
+   "name": "Group 2/G2_Cell2_Data.mat",
+   "bytes": 7377467,
+   "crc32": "be7c3f97"
+  },
+  {
+   "name": "Group 2/G2_Cell3_Data.mat",
+   "bytes": 12446363,
+   "crc32": "97e9ae58"
+  },
+  {
+   "name": "Group 2/G2_Cell4_Data.mat",
+   "bytes": 7987775,
+   "crc32": "88242682"
+  },
+  {
+   "name": "Group 2/G2_Cell5_Data.mat",
+   "bytes": 7865957,
+   "crc32": "5823f024"
+  },
+  {
+   "name": "Group 3/G3-Cell1_capacity_degradation.mat",
+   "bytes": 9887,
+   "crc32": "e40ac968"
+  },
+  {
+   "name": "Group 3/G3-Cell2_capacity_degradation.mat",
+   "bytes": 9390,
+   "crc32": "47e7aae5"
+  },
+  {
+   "name": "Group 3/G3-Cell3_capacity_degradation.mat",
+   "bytes": 9491,
+   "crc32": "539e635c"
+  },
+  {
+   "name": "Group 3/G3-Cell4_capacity_degradation.mat",
+   "bytes": 7557,
+   "crc32": "b2d41900"
+  },
+  {
+   "name": "Group 3/G3-Cell5_capacity_degradation.mat",
+   "bytes": 7644,
+   "crc32": "7509ae97"
+  },
+  {
+   "name": "Group 3/G3-Cell6_capacity_degradation.mat",
+   "bytes": 7599,
+   "crc32": "154eaaa1"
+  },
+  {
+   "name": "Group 3/G3-Cell7_capacity_degradation.mat",
+   "bytes": 10292,
+   "crc32": "2bd5ea3a"
+  },
+  {
+   "name": "Group 3/G3_Cell1_Data.mat",
+   "bytes": 7356782,
+   "crc32": "1201b191"
+  },
+  {
+   "name": "Group 3/G3_Cell2_Data.mat",
+   "bytes": 7042110,
+   "crc32": "a254094c"
+  },
+  {
+   "name": "Group 3/G3_Cell3_Data.mat",
+   "bytes": 7150721,
+   "crc32": "50dd235f"
+  },
+  {
+   "name": "Group 3/G3_Cell4_Data.mat",
+   "bytes": 7675111,
+   "crc32": "2fe0da73"
+  },
+  {
+   "name": "Group 3/G3_Cell5_Data.mat",
+   "bytes": 7713077,
+   "crc32": "026c560c"
+  },
+  {
+   "name": "Group 3/G3_Cell6_Data.mat",
+   "bytes": 7482991,
+   "crc32": "c7229f7a"
+  },
+  {
+   "name": "Group 3/G3_Cell7_Data.mat",
+   "bytes": 7732346,
+   "crc32": "46cc2119"
+  },
+  {
+   "name": "Group 4/G4-Cell1_capacity_degradation.mat",
+   "bytes": 11651,
+   "crc32": "b98cbe10"
+  },
+  {
+   "name": "Group 4/G4-Cell2_capacity_degradation.mat",
+   "bytes": 9816,
+   "crc32": "8af34703"
+  },
+  {
+   "name": "Group 4/G4-Cell3_capacity_degradation.mat",
+   "bytes": 9927,
+   "crc32": "8279f5a4"
+  },
+  {
+   "name": "Group 4/G4-Cell4_capacity_degradation.mat",
+   "bytes": 8105,
+   "crc32": "6393ee48"
+  },
+  {
+   "name": "Group 4/G4-Cell5_capacity_degradation.mat",
+   "bytes": 9688,
+   "crc32": "0d3d5a08"
+  },
+  {
+   "name": "Group 4/G4_Cell1_Data.mat",
+   "bytes": 10439361,
+   "crc32": "ac348b45"
+  },
+  {
+   "name": "Group 4/G4_Cell2_Data.mat",
+   "bytes": 8797414,
+   "crc32": "917903b7"
+  },
+  {
+   "name": "Group 4/G4_Cell3_Data.mat",
+   "bytes": 8873166,
+   "crc32": "256d7f2a"
+  },
+  {
+   "name": "Group 4/G4_Cell4_Data.mat",
+   "bytes": 7220820,
+   "crc32": "a480bda7"
+  },
+  {
+   "name": "Group 4/G4_Cell5_Data.mat",
+   "bytes": 8755897,
+   "crc32": "fd4a55b6"
+  }
+ ]
+}
