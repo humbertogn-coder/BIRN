@@ -63,6 +63,13 @@ def ratio_figure(summary, problems, path):
         for v in (0.9, 1 / 0.9):
             ax.axvline(v, color=REF, lw=0.8, ls="--")
         ax.set_xscale("log")
+        ax.xaxis.set_major_locator(
+            ticker.FixedLocator(
+                [0.1, 0.2, 0.5, 0.8, 1, 1.25, 2, 5, 10, 20, 50]
+                if h != "H4"
+                else [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]
+            )
+        )
         _plain_log(ax.xaxis)
         ax.set_title(f"{h}: {title}", fontsize=9, color=TEXT)
         ax.set_xlabel("NMSE ratio chemical / baseline (< 1: chemical better)", fontsize=8)

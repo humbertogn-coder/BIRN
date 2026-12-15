@@ -744,3 +744,26 @@ analysis `benchmarks/hybrid/hybrid_summary.py`, committed before any evaluation 
 3. Learning-rate grid extended to 3e-2 (upper edge chosen in 245/390 pairs).
 4. Cost (H6) measured after calibration on the idle machine; thresholds written before.
 5. Interaction pairs `(i, i+1 mod W)`, each pair in its own compartment (closed form).
+
+## D-0046 — Outcome of `hybrid-v1` (2026-12-14, closed)
+
+**Run.** Calibration 780 jobs and evaluation 426 jobs, 0 failed, from the frozen commit
+`8388bff`; about 3.4 CPU-hours (budget 4). Results: `docs/HYBRID_RESULTS.md`.
+
+| Hypothesis | Outcome |
+|---|---|
+| H1 activations, ID | not supported (better 3, worse 8 of 13) |
+| H2 parameter efficiency | not supported (3 vs 3) |
+| H3 data efficiency | not supported (5 / 8 of 21; wins only in favourable problems) |
+| H4 extrapolation | not supported (3 / 8) |
+| H5 interactions | not supported (1 / 4) |
+| H6 cost | not supported (2 of 6 activations within 1.25× GELU; kinetic interaction 1.68× product) |
+| H7 specialisation | not supported (4 consistent problems, 1 dominant kinetics) |
+| Residual chemical block | no advantage (0 / 10); the branch is used (median contribution 0.38) |
+
+**Decision.** By the continuation rule fixed in D-0045: no real-data phase, no recurrent or
+temporal phase, no adaptive layer; development of BIRN-Hybrid architectures stops. Kept as
+fact: the closed forms and their exact equivalences (softsign, ISRU, rational, symmetric
+logarithm, product and smooth-minimum limits) and their numerical safety. The post hoc
+observation on `chem2_softplus` (`docs/HYBRID_RESULTS.md` §7) is exploratory and is not a
+result.

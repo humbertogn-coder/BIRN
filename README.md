@@ -90,6 +90,8 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/INTERROGATION_RESULTS.md` — its results (large gain with correct models, none under mis-specification)
 - `docs/CRITICISM_PROTOCOL.md` — detecting missing ageing mechanisms on PyBaMM virtual batteries
 - `docs/CRITICISM_RESULTS.md` — its results (temperature variation within a cell is what detects them)
+- `docs/HYBRID_PROTOCOL.md` — chemical-kinetics layers inside conventional neural networks
+- `docs/HYBRID_RESULTS.md` — its results (no advantage over rational, polynomial and multiplicative controls)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

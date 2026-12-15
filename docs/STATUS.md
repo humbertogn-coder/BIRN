@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-12 — `criticism-v1` completed on PyBaMM virtual batteries (564 simulations, 810 campaigns, 0 failed). Varying temperature within a cell makes missing mechanisms detectable from one cell; criticism-specific design, voltage diagnostics and the relaxed model gave no registered advantage (D-0044, `docs/CRITICISM_RESULTS.md`)._
+_Last updated: 2026-12-14 — `hybrid-v1` (BIRN-Hybrid first execution) completed: chemical activation, interaction and residual layers gave no registered advantage over rational, polynomial, multiplicative and residual controls (H1–H7 not supported); development of BIRN-Hybrid stops (D-0046, `docs/HYBRID_RESULTS.md`)._
 
 ## Summary
 
@@ -23,6 +23,7 @@ _Last updated: 2026-12-12 — `criticism-v1` completed on PyBaMM virtual batteri
 | Ageing physics study | `aging-physics-v1` (synthetic cells from known mechanisms; 7 models; 6 data fractions × 5 seeds; 3 noise levels; 4 extrapolation sets), 295/295 jobs, 0 failed. **Mechanistic model (rate laws known): E1, E2, E3 supported**; e.g. 0.27 pp in distribution with 10 cells (floor 0.27) and 0.23 pp at unseen temperatures vs 1.03 pp for the best neural model. **BIRN-Physics (rate laws learned): only E2 supported**; 0.49 pp with 10 cells, 1.06 pp at unseen currents with 100 cells (mechanistic 0.54). PINN fails all endpoints. E4 fails for all, mainly because of a protocol flaw (fixed loss scales; post hoc fix 2.77 → 0.46 pp for BIRN). Activation energies identified only through the population assumption (post hoc). D-0040. |
 | Interrogation (batch design) | `interrogation-v1` (virtual batteries: 80 known, 40 with wrong-form rate laws, 40 with a missing mechanism; 5 design strategies × 4 budgets; noise estimated from data), 4800/4800 campaigns, 0 failed. **With correct models:** one D-optimal cell gives \|ΔEa\| 2.55 kJ/mol vs 3.99 for eight constant-matrix cells; Q1 and Q2 supported only in correctly specified worlds. **Under mis-specification:** no design advantage, overconfident intervals (coverage 0.28–0.39), missing mechanism attributed to crosstalk. Relaxed BIRN-Physics detects wrong rate laws (≥ 0.92) and extrapolates 35 % better in that case only (Q3, Q4 not supported). Stop rule: no adaptive phase. D-0041, D-0042. |
 | Criticism on PyBaMM | `criticism-v1` (PyBaMM DFN, OKane2022: SEI-only, plating and cracking worlds; conventional, D-optimal and criticism designs; library, relaxation and residual tests; voltage-curve diagnostics). Missing mechanisms detected in 100 % of worlds from one cell by both designs that vary temperature within a cell; conventional constant cells need 2-4 (cracking 0.43/0.87/1.00). Q1-Q4 not supported (ceiling); criticism design gives ~3x stronger signal than D-optimal; diagnostics add nothing at realistic noise; plating and cracking both localised to "extra loss when cold"; false alarms 0-23 % vs calibrated 5 %. D-0043, D-0044. |
+| BIRN-Hybrid (chemical layers in MLPs) | `hybrid-v1`: 30 models (chemical activations, A+B⇌P/equilibrium/catalytic/competitive interactions, residual chemical blocks; ReLU/Tanh/GELU/SiLU/Softplus/softsign, Padé rational, cubic, activation mixture, product/smooth-min/bilinear/polynomial interactions, residual GELU) × 13 synthetic problems, 5 seeds, 6 data fractions, OOD, high noise, two parameter budgets. H1–H7 not supported (H1 better 3 / worse 8; H5 1 / 4; residual chemical block 0 / 10); exact equivalences verified (second order = softsign, third order = ISRU, interaction limits = product and smooth minimum). D-0045, D-0046. |
 | 5+ | Not started. |
 
 No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.
@@ -406,9 +407,8 @@ post hoc analyses and limits: `docs/AGING_RESULTS.md`. Decision: D-0040.
 1. Carlos: push the branches created after 2026-12-10 (`docs/literature-search-2026-12-10`,
    `feat/plant-units`, `feat/plant-phase2-3`, `feat/aging-physics`, `feat/interrogation`) and
    merge the pull request from the latest branch into `main` after the first full CI run.
-1b. Carlos: decide on a follow-up of `criticism-v1` (D-0044): dose-response with weaker
-   missing mechanisms and mechanism-separating observables, real data, or a write-up.
-   Branch `feat/criticism` is also not pushed.
+1b. Carlos: BIRN-Hybrid stopped by its rule (D-0046). Push `feat/interrogation`,
+   `feat/criticism` and `feat/hybrid` when convenient; decide whether to close the project.
 2. Carlos: on `feat/trainable-networks`, `pip install -e ".[dev]"` (adds scikit-learn) and `pytest -q` (95 tests).
 3. Literature: open every `Reported` row of `docs/LITERATURE.md` at its DOI, search scholarly
    indices for gamma memory / Laguerre / delay-line reservoirs, read the OSF record licence.

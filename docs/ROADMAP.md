@@ -143,3 +143,10 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
       diagnostics or relaxed extrapolation (ceiling)
 - [ ] Possible follow-up (Carlos's decision): dose-response with weaker mechanisms;
       observables that separate plating from cracking; real data
+
+## BIRN-Hybrid (`docs/HYBRID_PROTOCOL.md`)
+
+- [x] First execution: chemical activation, interaction and residual layers with exact
+      equivalence tests, controls, 13 synthetic problems, frozen protocol (D-0045)
+- [x] Results (`docs/HYBRID_RESULTS.md`, D-0046): no hypothesis supported; stop rule applied
+- [ ] Group 3 (real data), variant D, variant E and group 4 — not justified by the rule
