@@ -377,3 +377,31 @@ the priors differ and BIRN lacks crosstalk, so thresholds are calibrated empiric
 **Monotone BIRN orders.** Orders in the reactant amounts `Q` and `E` are
 `3 tanh(0.05 softplus(u/0.05)/3) ∈ [0, 3)`, so `r ∝ Q^a E^b` cannot diverge as `Q` or `E`
 → 0; a textbook zero order is represented by `u = −0.15` (order 0.0024).
+
+## 14. Chemical layers for neural networks (`birn.hybrid`, `hybrid-v1`)
+
+**Single-species maps.** For `dc/dt = −k c^n` with `c(0) = c0` and `α = k t`:
+`n = 1`: `c = c0 e^{−α}` (linear in `c0`: no nonlinearity); `n = 2`: `c = c0/(1 + α c0)`;
+general `n > 1`: `c = c0 (1 + (n−1) α c0^{n−1})^{−1/(n−1)}`. Nonlinearity in the input
+concentration appears only from second order on. Autocatalysis `A + B → 2B` with
+`A(0) = a`, `B(0) = c0` and `τ = k t`: `B = c0 (a + c0)/(c0 + a e^{−(a+c0)τ})`.
+Competition `A → P1` (k1) and `2A → P2` (k2): `A(t) = k1 c0 e^{−k1 t}/(k1 + k2 c0 (1 −
+e^{−k1 t}))` and `P1 = (k1/k2) ln(1 + (k2/k1) c0 (1 − e^{−k1 t}))`. Substrate inhibition is a
+rate law, `v = c/(1 + a c + b c²)`.
+
+**Signed inputs.** Each map is `f(c) = c h(c)` with `h(0)` finite; the odd extension
+`f̃(x) = x h(|x|)` is continuous, odd and has slope `h(0)` at 0 (differentiating
+`sign(x) f(|x|)` automatically gives 0 at 0). `f̃` for `n = 2` is `x/(1 + α|x|)`
+(softsign) and for `n = 3` is `x/√(1 + 2α x²)` (ISRU).
+
+**A + B ⇌ P.** With extent `x`, `x' = kf (a − x)(b − x) − kr x`, a Riccati equation with
+roots `x1 ≤ x2` of the right-hand side, `x1 x2 = ab`, `x1 + x2 = (kf(a+b) + kr)/kf`, and
+discriminant `D = kf²(a−b)² + 2 kf kr (a+b) + kr² > 0` for `kr > 0`. With
+`φ = kf t (1 − e^{−δ})/δ`, `δ = t √D`: `x(t) = x1 x2 φ/(1 + x1 φ)`. The stable root is
+`x1 = 2 kf a b/(kf(a+b) + kr + √D)`; `(1 − e^{−δ})/δ` is evaluated with `expm1` and a
+series near 0, so `a = b` is handled. Limits: `x ≈ kf t a b` for small `kf t` (a product);
+`x → min(a, b)` for `kr → 0`, `t → ∞`; `x → x1` (equilibrium, a smooth minimum) for `t → ∞`.
+
+**Residual block.** `h + λ B(h)` with `λ = 0` at initialisation equals the plain network;
+`∂L/∂λ = ⟨∂L/∂h_out, B(h)⟩ ≠ 0` in general, so λ moves and the branch parameters then
+receive gradients.

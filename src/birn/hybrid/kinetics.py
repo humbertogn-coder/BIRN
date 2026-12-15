@@ -152,7 +152,8 @@ def signed(name: str, x, *params, mode: str = "odd", params_neg=None):
     * ``odd``: ``x h(|x|)`` = ``sign(x) f(|x|)`` (odd symmetric, no information loss);
     * ``softplus``: ``f(softplus(x))`` (inputs mapped to concentrations; output >= 0);
     * ``split``: two species ``relu(x)`` and ``relu(-x)`` with separate parameters
-      (``params_neg``): ``f(relu(x)) - f(relu(-x))``.
+      (``params_neg``): ``f(relu(x)) - f(relu(-x))``; its derivative at exactly 0 is 0
+      (relu convention), elsewhere it is the odd extension with side-specific parameters.
     """
     ratio = RATIOS[name]
     if mode == "odd":

@@ -723,3 +723,24 @@ from 8 null worlds are too uncertain. By the stop rule, criticism-oriented batch
 not pursued further in this form. A possible follow-up (Carlos's decision, new
 pre-registration): dose-response with weaker missing mechanisms and observables that
 separate mechanisms (voltage relaxation, impedance).
+
+## D-0045 — Freeze of `hybrid-v1` (BIRN-Hybrid first execution) (2026-12-14, active)
+
+**Request (Carlos, 2026-12-14).** A last architectural hypothesis: chemical-kinetics layers
+inside conventional networks (activations, interactions, residual blocks), with rational,
+multiplicative and residual controls, quantitative criteria fixed before confirmatory tests,
+3-seed calibration and 5-seed confirmation; first execution on synthetic problems, then a
+decision on real data and recurrent variants.
+
+**Decision.** Protocol `docs/HYBRID_PROTOCOL.md`, configuration
+`configs/hybrid/hybrid_v1.json`, frozen selection `configs/hybrid/hybrid_v1_selection.json`,
+analysis `benchmarks/hybrid/hybrid_summary.py`, committed before any evaluation run.
+
+**Choices made during development and calibration (no evaluation data seen):**
+1. Original ODE-solved BIRN not re-run (phase-3 Friedman numbers reused); `BIRN(h)` in the
+   residual block is the closed-form chemical block.
+2. Odd extension `x h(|x|)` for signed inputs (the form `sign(x) f(|x|)` has zero
+   automatic-differentiation slope at 0).
+3. Learning-rate grid extended to 3e-2 (upper edge chosen in 245/390 pairs).
+4. Cost (H6) measured after calibration on the idle machine; thresholds written before.
+5. Interaction pairs `(i, i+1 mod W)`, each pair in its own compartment (closed form).

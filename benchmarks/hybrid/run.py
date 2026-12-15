@@ -190,22 +190,27 @@ def jobs_for(cfg, phase):
     return jobs
 
 
-def cmd_run(cfg, phase, worker, workers):
+def cmd_run(cfg, phase, worker, workers, extra_lrs=None):
     directory = out_dir(cfg)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{phase}_w{worker}.jsonl"
     done = {r["id"] for r in read_rows(directory, phase)}
     sel = load(selection_path(cfg)) if phase == "evaluation" else None
     jobs = [j for i, j in enumerate(jobs_for(cfg, phase)) if i % workers == worker]
-    todo = [j for j in jobs if f"{phase}|{j[0]}|{j[1]}|{j[2]}" not in done]
+    suffix = "" if not extra_lrs else "|lr" + ",".join(str(x) for x in extra_lrs)
+    todo = [j for j in jobs if f"{phase}|{j[0]}|{j[1]}|{j[2]}{suffix}" not in done]
     print(f"{phase} worker {worker}: {len(todo)} of {len(jobs)} jobs", flush=True)
     t0 = time.time()
     for i, (model, pname, budget) in enumerate(todo):
-        lrs = cfg["learning_rates"] if phase == "calibration" else [sel["lr"][pname][model]]
+        if phase == "calibration":
+            lrs = extra_lrs or cfg["learning_rates_initial"]
+        else:
+            lrs = [sel["lr"][pname][model]]
         try:
             row = run_job(cfg, phase, model, P.PROBLEMS[pname], budget, lrs)
+            row["id"] += suffix
         except Exception as exc:  # record and continue
-            row = {"id": f"{phase}|{model}|{pname}|{budget}", "failed": repr(exc)[:500]}
+            row = {"id": f"{phase}|{model}|{pname}|{budget}{suffix}", "failed": repr(exc)[:500]}
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row) + "\n")
         print(
@@ -217,15 +222,24 @@ def cmd_run(cfg, phase, worker, workers):
 
 
 def cmd_select(cfg):
-    rows = [r for r in read_rows(out_dir(cfg), "calibration") if "failed" not in r]
+    """Merge every calibration row of a (model, problem) by learning rate and seed."""
+    all_rows = read_rows(out_dir(cfg), "calibration")
+    rows = [r for r in all_rows if "failed" not in r]
     lrs = cfg["learning_rates"]
-    score, lr_choice = {}, {}
+    vals = {}
     for r in rows:
-        v = np.array(r["val"]).reshape(len(lrs), -1)  # (lr, seed)
-        med = np.median(np.where(np.isfinite(v), v, np.inf), axis=1)
+        for run, v in zip(r["runs"], r["val"], strict=True):
+            key = (r["problem"], r["model"])
+            vals.setdefault(key, {}).setdefault(run["lr"], []).append(v)
+    score, lr_choice = {}, {}
+    for (p, m), by_lr in vals.items():
+        missing = [lr for lr in lrs if lr not in by_lr]
+        if missing:
+            raise SystemExit(f"calibration incomplete for {m} {p}: {missing}")
+        med = [np.median(np.where(np.isfinite(by_lr[lr]), by_lr[lr], np.inf)) for lr in lrs]
         k = int(np.argmin(med))
-        lr_choice.setdefault(r["problem"], {})[r["model"]] = lrs[k]
-        score.setdefault(r["problem"], {})[r["model"]] = float(med[k])
+        lr_choice.setdefault(p, {})[m] = lrs[k]
+        score.setdefault(p, {})[m] = float(med[k])
     chosen = {
         p: {s: min(ms, key=lambda m, p=p: score[p][m]) for s, ms in COMPARISON_SETS.items()}
         for p in score
@@ -235,7 +249,7 @@ def cmd_select(cfg):
         "val_median": score,
         "chosen": chosen,
         "n_rows": len(rows),
-        "failed": sum("failed" in r for r in read_rows(out_dir(cfg), "calibration")),
+        "failed": len(all_rows) - len(rows),
     }
     selection_path(cfg).write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     for p, c in chosen.items():
@@ -249,14 +263,15 @@ def main(argv=None):
     ap.add_argument("--worker", type=int, default=0)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--single-thread", action="store_true")
+    ap.add_argument("--extra-lrs", default=None, help="calibration only: comma-separated LRs")
     a = ap.parse_args(argv)
     cfg = load(a.config)
     if a.command == "select":
         cmd_select(cfg)
     else:
-        cmd_run(
-            cfg, "calibration" if a.command == "calibrate" else "evaluation", a.worker, a.workers
-        )
+        extra = [float(x) for x in a.extra_lrs.split(",")] if a.extra_lrs else None
+        phase = "calibration" if a.command == "calibrate" else "evaluation"
+        cmd_run(cfg, phase, a.worker, a.workers, extra)
 
 
 if __name__ == "__main__":

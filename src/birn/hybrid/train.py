@@ -55,7 +55,7 @@ def make_runner(init, apply, steps: int):
             p, s = carry
             idx = jax.random.randint(k, (BATCH,), 0, n_tr)
             _, g = jax.value_and_grad(loss_fn)(p, xtr[idx], ytr[idx])
-            gnorm = optax.global_norm(g)
+            gnorm = optax.tree.norm(g)
             upd, s = tx.update(g, s, p)
             p = jax.tree_util.tree_map(lambda a, u: a - lr * u, p, upd)
             return (p, s), gnorm

@@ -196,6 +196,36 @@ What the search changes, and what it does not.
 - Read R13 in full: inputs, splits and metric, to decide whether a like-for-like comparison
   is possible on the same 23 cells.
 
+## 7. BIRN-Hybrid leads (`Memory`, 2026-12-14; no web access in this session)
+
+Recalled by the agent without any search, for the BIRN-Hybrid specification (chemical
+activations, interaction layers, residual chemical blocks). **All entries are leads to be
+searched and opened**; authors, venues and years may be wrong. No DOI is given because none
+was checked. What each lead implies for originality is stated because it determines what
+BIRN-Hybrid may not claim.
+
+| ID | Lead (as recalled) | Implication for BIRN-Hybrid |
+|---|---|---|
+| H01 | Boullé, Nakatsukasa and Townsend, *Rational neural networks*, NeurIPS (2020) | Trainable rational activations. Second-order, Michaelis–Menten and substrate-inhibition activations are rational functions: a rational activation is the mandatory control, and no "new activation family" may be claimed. |
+| H02 | Molina, Schramowski and Kersting, *Padé Activation Units*, ICLR (2020) | Safe Padé activation `P(x)/(1 + |Q(x)|)`, the form used here for the `rational` baseline. |
+| H03 | Bergstra et al. (2009, technical report on quadratic features) and Glorot and Bengio, AISTATS (2010) | Softsign `x / (1 + |x|)`. The odd extension of the second-order map *is* softsign (trainable scale): exact equivalence, tested. |
+| H04 | Carlile et al., *inverse square root linear units* (ISRLU/ISRU), arXiv (2017) | `x / sqrt(1 + a x^2)` is the third-order map: exact equivalence, tested. |
+| H05 | Jagtap, Kawaguchi and Karniadakis, adaptive activation functions, J. Comput. Phys. (2020); Apicella et al., survey of trainable activations, Neural Networks (2021) | Trainable per-unit activation parameters are established. |
+| H06 | Manessi and Rozza, *Learning combinations of activation functions*, ICPR (2018); Ramachandran, Zoph and Le, *Searching for activation functions* (2017) | Mixtures and searches over activation functions are established (variant D, H7). |
+| H07 | Liu et al., *KAN: Kolmogorov–Arnold Networks* (2024) | Learnable univariate functions on every edge; a broader form of trainable nonlinearity. |
+| H08 | Jayakumar et al., *Multiplicative interactions and where to find them*, ICLR (2020); Kim et al., Hadamard low-rank bilinear pooling, ICLR (2017); Lin, RoyChowdhury and Maji, bilinear CNNs, ICCV (2015) | Multiplicative and bilinear layers; the `mult` control is the low-rank Hadamard form. The slow-reaction limit of A + B ⇌ P is a product: exact limit, tested. |
+| H09 | Chrysos et al., *Π-nets: deep polynomial neural networks*, CVPR (2020) | Polynomial networks; control for polynomial interactions. |
+| H10 | Dauphin et al., gated linear units (2017) | The catalytic map `a (1 − e^{−k e})` is a multiplicative gate. |
+| H11 | Carandini and Heeger, *Normalization as a canonical neural computation*, Nat. Rev. Neurosci. (2012) | Competitive Michaelis–Menten binding is divisive normalization. |
+| H12 | Hjelmfelt, Weinberger and Ross, chemical neural networks, PNAS (1991); Qian, Winfree and Bruck, DNA neural networks, Nature (2011) | Neurons built from chemical kinetics are old ideas; with R01 (Neural CRNs) and L05 (RNCRN), "chemistry as computation" is not new. |
+| H13 | Psichogios and Ungar, hybrid neural network–first-principles models, AIChE J. (1992); Rackauckas et al., universal differential equations (2020) | Hybrid mechanistic–neural models are established; BIRN-Hybrid differs only in placing kinetics as generic layers. |
+| H14 | Ji and Deng, CRNN (L01, `Reported`) | Neural networks whose weights are kinetic parameters, for mechanism discovery from concentration data; overlap with any claim of interpretable chemical layers. |
+
+Searches to run before any manuscript: "chemistry-inspired activation function",
+"Michaelis-Menten activation function", "mass-action neural network layer",
+"reaction kinetics layer deep learning", "smooth minimum neural network layer",
+"rational activation physics-informed", "autocatalytic activation function".
+
 ## Per-reference analysis template
 
 Fill one block per reference after reading the full text.
