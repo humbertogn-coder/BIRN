@@ -156,6 +156,9 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 - [x] Fleet generator (PyBaMM DFN, OKane2022, all mechanisms), 10 forecasting models and a
       hybrid ensemble, leakage tests, validation tuning, frozen protocol (D-0047)
 - [x] Results (`docs/FORECAST_RESULTS.md`, D-0048): F2, F3, F5 supported; F1, F4 not
-- [ ] Possible `forecast-v2` (Carlos's decision): porosity/resistance state in the physics,
-      uncertainty (calibrated intervals), measured cells
+- [x] `forecast-v2` (`docs/FORECAST_V2_PROTOCOL.md`, `docs/FORECAST_V2_RESULTS.md`, D-0049,
+      D-0050): development on v1 cells, frozen hybrid+GRU ensemble, confirmation on 80 fresh
+      cells (better in range; no out-of-range gain; data efficiency replicated)
+- [ ] Possible follow-up (Carlos's decision): porosity/resistance state in the physics,
+      calibrated uncertainty, more informative early measurements, measured cells
 

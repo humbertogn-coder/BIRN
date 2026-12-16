@@ -66,7 +66,7 @@ def main(argv=None):
     members = cfg["ensemble_v2"]
     out = {"members": members}
     for size, label in ((None, "full"), (37, "small")):
-        data = run.Data(cfg, n_train=size)
+        data = run.Data(cfg, splits=tuple(cfg["splits"]), n_train=size)
         single, ens, qens, n_seeds = collect(root / "final", size, data, run.D)
         if not single:
             continue

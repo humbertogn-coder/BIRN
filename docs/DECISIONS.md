@@ -835,3 +835,27 @@ R1–R3, R5 on test2 with the v1 advantage rule. Code changes since D-0048: opti
 weight decay, EMA and clipped correction inputs in `fleet.py` (off by default; v1 results
 unchanged), measured RPT voltage curves in the loader (drawn after the v1 noise, which is
 therefore unchanged), `run_v2.py`, `forecast_v2_summary.py`, development scripts.
+
+## D-0050 — Outcome of `forecast-v2` (2026-12-16)
+
+**Run.** From the frozen commit `379f6cd`: 80 fresh cells (usable 50 in range, 23 out of
+range), 48 trained models, 0 failed. Results: `docs/FORECAST_V2_RESULTS.md`.
+
+| Comparison (fresh cells) | Outcome |
+|---|---|
+| V1 `ens_v2` vs `ude_mlp` single, in range | supported (0.132 vs 0.161) |
+| V2 `ens_v2` vs `ude_mlp` 5-seed ensemble, in range | not supported (0.132 vs 0.141) |
+| V3 `ens_v2` vs `gru` 5-seed ensemble, in range | supported (0.132 vs 0.163) |
+| V4, V5 out of range | not supported (5.6 % and 3.8 % lower) |
+| R1 hybrid vs black box, in range | supported (0.161 vs 0.193; v1: parity) |
+| R2 the same out of range | not supported (v1 F2 not replicated) |
+| R3 hybrid vs physics | in range yes (48 %), out of range 8 % (below the rule) |
+| R5 37 training cells | supported (0.337 vs 0.435; replicates F5) |
+
+**Findings kept.** The ensemble of hybrid UDEs and a GRU is the best forecaster found; most
+of its gain is seed ensembling. Hybrids are data-efficient (replicated). Out of range, two
+fast-charge collapse cells dominate the error and no architecture helps.
+
+**Decision.** `forecast-v2` is closed. Further gains need new information (more cells, other
+early measurements) or a physics state that can produce collapses; Carlos decides.
+

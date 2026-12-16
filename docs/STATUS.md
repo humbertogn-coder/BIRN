@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-16 — `forecast-v1` completed: on a 260-cell PyBaMM fleet, hybrid physics–ML forecasters (universal differential equations with amortized per-cell latents) match the best neural forecasters with 149 training cells, beat them by about a third with 37 cells (F5) and by about 13 % out of range (F2, narrowly); no model predicts a transport-limited capacity collapse absent from training and physics (D-0048, `docs/FORECAST_RESULTS.md`)._
+_Last updated: 2026-12-16 — `forecast-v2` completed: development on the v1 cells found no single-model change that helps; the frozen ensemble of hybrid UDEs and a GRU forecasts 80 fresh cells 18–19 % better in range than the best single model and than an equally ensembled black box (mostly from seed ensembling); no gain out of range, where fast-charge collapses dominate; hybrids' data efficiency replicated (D-0050, `docs/FORECAST_V2_RESULTS.md`)._
 
 ## Summary
 
@@ -25,6 +25,7 @@ _Last updated: 2026-12-16 — `forecast-v1` completed: on a 260-cell PyBaMM flee
 | Criticism on PyBaMM | `criticism-v1` (PyBaMM DFN, OKane2022: SEI-only, plating and cracking worlds; conventional, D-optimal and criticism designs; library, relaxation and residual tests; voltage-curve diagnostics). Missing mechanisms detected in 100 % of worlds from one cell by both designs that vary temperature within a cell; conventional constant cells need 2-4 (cracking 0.43/0.87/1.00). Q1-Q4 not supported (ceiling); criticism design gives ~3x stronger signal than D-optimal; diagnostics add nothing at realistic noise; plating and cracking both localised to "extra loss when cold"; false alarms 0-23 % vs calibrated 5 %. D-0043, D-0044. |
 | BIRN-Hybrid (chemical layers in MLPs) | `hybrid-v1`: 30 models (chemical activations, A+B⇌P/equilibrium/catalytic/competitive interactions, residual chemical blocks; ReLU/Tanh/GELU/SiLU/Softplus/softsign, Padé rational, cubic, activation mixture, product/smooth-min/bilinear/polynomial interactions, residual GELU) × 13 synthetic problems, 5 seeds, 6 data fractions, OOD, high noise, two parameter budgets. H1–H7 not supported (H1 better 3 / worse 8; H5 1 / 4; residual chemical block 0 / 10); exact equivalences verified (second order = softsign, third order = ISRU, interaction limits = product and smooth minimum). D-0045, D-0046. |
 | Hybrid forecasting on PyBaMM | `forecast-v1`: 260 PyBaMM DFN cells (OKane2022, all degradation mechanisms, 5 temperature/charge-rate segments × 50 cycles); forecast cycles 52–250 from the first 50 and the known protocol; 10 models (curve; physics; GBT, GRU seq2seq, neural ODE; UDE with MLP, KAN, sparse-library or GRU-sequence-encoder correction; physics + GBT residual) and a hybrid ensemble; tuned on validation, frozen (D-0047). Test RMSE (% of nominal), 149 cells: UDE-MLP 0.136, neural ODE 0.147, GRU 0.150, physics 0.270, curve 2.20. **F1, F4 not supported; F2 (OOD, 0.799 vs 0.923), F3 and F5 (37 cells: 0.256 vs 0.397) supported.** KAN and sparse-library corrections no better than MLP; amortized latents 2–3× better than per-cell fits. Two OOD cells collapse (transport-limited, 0.5C capacity −35 % in one cycle) and no model foresees it. D-0047, D-0048. |
+| Hybrid forecasting v2 | `forecast-v2`: development on v1 cells (latent inference is ≈85 % of the in-range error; voltage features, extra features, encoder weight decay, EMA, clipped corrections, protocol-conditioned and simulation-trained encoders did not help). Frozen `ens_v2` (ude_mlp + ude_seq + ude_kan + gru, 5 seeds each) tested on 80 fresh cells: in range 0.132 vs ude_mlp single 0.161 (V1) and gru ensemble 0.163 (V3); vs ude_mlp 5-seed ensemble 0.141 not significant (V2); out of range 1.104, no advantage (two collapse cells). Replication: hybrid > black box in range (R1, unlike v1), F2 not replicated, F5 replicated (R5). D-0049, D-0050. |
 | 5+ | Not started. |
 
 No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.
@@ -410,9 +411,11 @@ post hoc analyses and limits: `docs/AGING_RESULTS.md`. Decision: D-0040.
    merge the pull request from the latest branch into `main` after the first full CI run.
 1b. Carlos: BIRN-Hybrid stopped by its rule (D-0046). Push `feat/interrogation`,
    `feat/criticism`, `feat/hybrid` and `feat/forecast` when convenient.
-1c. `forecast-v1` (D-0048): hybrid forecasters help with scarce data and out of range. Possible
-   `forecast-v2` (not started, Carlos's decision): add a porosity/resistance state to the
-   compact physics so that transport-limited knees can be represented; test on measured cells.
+1c. `forecast-v1`/`forecast-v2` (D-0048, D-0050): hybrid forecasters help with scarce data
+   (replicated) and an ensemble of hybrids plus a GRU is the best in-range forecaster; out of
+   range nothing helps against fast-charge collapses. Next (Carlos's decision): a porosity or
+   resistance state in the compact physics, more informative early measurements, or measured
+   cells. Push `feat/forecast` when convenient.
 2. Carlos: on `feat/trainable-networks`, `pip install -e ".[dev]"` (adds scikit-learn) and `pytest -q` (95 tests).
 3. Literature: open every `Reported` row of `docs/LITERATURE.md` at its DOI, search scholarly
    indices for gamma memory / Laguerre / delay-line reservoirs, read the OSF record licence.

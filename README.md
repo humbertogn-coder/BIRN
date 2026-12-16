@@ -33,7 +33,10 @@ Forecasting on a synthetic PyBaMM fleet (`forecast-v1`): hybrid physics–ML mod
 (universal differential equations) match the best neural forecasters with 149 training cells,
 are about a third more accurate with 37 cells and about 13 % more accurate out of range;
 nothing anticipates a capacity collapse that is absent from the training data and from the
-physics.
+physics. A follow-up (`forecast-v2`) confirmed on fresh cells that an ensemble of hybrid
+models and a GRU forecasts about 18 % better in range than the best single model (mostly
+from ensembling), that the hybrids' data efficiency replicates, and that no architecture
+helps against the capacity collapses seen out of range.
 
 Not implemented yet: estimator-style API. See `docs/ROADMAP.md`.
 
@@ -99,6 +102,8 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/HYBRID_RESULTS.md` — its results (no advantage over rational, polynomial and multiplicative controls)
 - `docs/FORECAST_PROTOCOL.md` — forecasting ageing of a PyBaMM fleet with hybrid physics–ML and exotic architectures
 - `docs/FORECAST_RESULTS.md` — its results (hybrids win with scarce data and out of range, not with ample data in range)
+- `docs/FORECAST_V2_PROTOCOL.md` — improving those forecasts, with confirmation on fresh cells
+- `docs/FORECAST_V2_RESULTS.md` — its results (an ensemble of hybrids and a GRU is best in range; no out-of-range gain)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

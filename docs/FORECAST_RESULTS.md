@@ -8,6 +8,10 @@ val, 50 test_id, 27 test_ood (attrition in the protocol, §7). Outputs (Git-igno
 `exploratory.json` the post hoc checks of §5, from
 `benchmarks/forecast/forecast_exploratory.py`)._
 
+> **Update (2026-12-16, forecast-v2).** On 80 fresh cells, F5 (data efficiency) and the
+> in-range part of F3 replicated; F2 (out-of-range advantage) did not; in range the
+> hybrid beat the black box (F1 had found parity). See `docs/FORECAST_V2_RESULTS.md`.
+
 ## 1. Registered outcomes
 
 Advantage rule: the hybrid's mean per-cell RMSE is at least 10 % lower and the 95 % bootstrap

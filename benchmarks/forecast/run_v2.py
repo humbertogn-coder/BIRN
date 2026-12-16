@@ -169,7 +169,7 @@ def cmd_predict(cfg):
             print("missing model", path.stem)
             continue
         if n not in datas:
-            datas[n] = run.Data(cfg, n_train=n)
+            datas[n] = run.Data(cfg, splits=tuple(cfg["splits"]), n_train=n)
         with open(path, "rb") as f:
             obj = pickle.load(f)
         preds = {s: forecast(m, obj, datas[n], s) for s in EVAL_SPLITS}
