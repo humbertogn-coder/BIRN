@@ -1,0 +1,533 @@
+{
+ "selected": {
+  "curve": {},
+  "gbt": {
+   "learning_rate": 0.1,
+   "max_leaf_nodes": 7,
+   "l2": 1.0
+  },
+  "gru": {
+   "hidden": 32,
+   "lr": 0.003,
+   "wd": 0.01
+  },
+  "neural": {
+   "latents": "amortized",
+   "sig_eps": 0.0001,
+   "l1": 0.001
+  },
+  "phys": {
+   "latents": "amortized",
+   "sig_eps": 2e-05
+  },
+  "phys_gbt": {
+   "learning_rate": 0.1,
+   "max_leaf_nodes": 31,
+   "l2": 1.0
+  },
+  "ude_kan": {
+   "latents": "amortized",
+   "sig_eps": 0.0001,
+   "l1": 0.001
+  },
+  "ude_mlp": {
+   "latents": "amortized",
+   "sig_eps": 0.0001,
+   "l1": 0.0001
+  },
+  "ude_seq": {
+   "latents": "sequence",
+   "sig_eps": null,
+   "l1": 0.0001
+  },
+  "ude_sparse": {
+   "latents": "amortized",
+   "sig_eps": null,
+   "l1": 0.1
+  }
+ },
+ "val_scores": {
+  "curve": [
+   [
+    2.516399971621476,
+    {}
+   ]
+  ],
+  "gbt": [
+   [
+    0.3679246590087891,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7,
+     "l2": 1.0
+    }
+   ],
+   [
+    0.37520157770870227,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.39533208709653517,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 7,
+     "l2": 1.0
+    }
+   ],
+   [
+    0.4055233387433772,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 7,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.4328731555757068,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 31,
+     "l2": 1.0
+    }
+   ],
+   [
+    0.4384205844052824,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 31,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.44263825488271225,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.4512831725478069,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31,
+     "l2": 1.0
+    }
+   ]
+  ],
+  "gru": [
+   [
+    0.16984715716079082,
+    {
+     "hidden": 32,
+     "lr": 0.003,
+     "wd": 0.01
+    }
+   ],
+   [
+    0.1758376322025562,
+    {
+     "hidden": 16,
+     "lr": 0.003,
+     "wd": 0.0001
+    }
+   ],
+   [
+    0.1773896554768972,
+    {
+     "hidden": 16,
+     "lr": 0.003,
+     "wd": 0.01
+    }
+   ],
+   [
+    0.1877837426843384,
+    {
+     "hidden": 32,
+     "lr": 0.003,
+     "wd": 0.0001
+    }
+   ],
+   [
+    0.19590567914912202,
+    {
+     "hidden": 16,
+     "lr": 0.001,
+     "wd": 0.0001
+    }
+   ],
+   [
+    0.2044201337336389,
+    {
+     "hidden": 16,
+     "lr": 0.001,
+     "wd": 0.01
+    }
+   ],
+   [
+    0.2581440069292678,
+    {
+     "hidden": 32,
+     "lr": 0.001,
+     "wd": 0.01
+    }
+   ],
+   [
+    0.274231905971905,
+    {
+     "hidden": 32,
+     "lr": 0.001,
+     "wd": 0.0001
+    }
+   ]
+  ],
+  "neural": [
+   [
+    0.14384906269701506,
+    {
+     "latents": "amortized",
+     "sig_eps": 0.0001,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.15292099138341134,
+    {
+     "latents": "amortized",
+     "sig_eps": null,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.3765483837865455,
+    {
+     "latents": "map",
+     "sig_eps": 0.0001,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.4845755796955057,
+    {
+     "latents": "map",
+     "sig_eps": null,
+     "l1": 0.001
+    }
+   ]
+  ],
+  "phys": [
+   [
+    0.22410489053684096,
+    {
+     "latents": "amortized",
+     "sig_eps": 2e-05
+    }
+   ],
+   [
+    0.24531275172737282,
+    {
+     "latents": "amortized",
+     "sig_eps": null
+    }
+   ],
+   [
+    0.2455277780715008,
+    {
+     "latents": "amortized",
+     "sig_eps": 0.0001
+    }
+   ],
+   [
+    0.7130192690613427,
+    {
+     "latents": "map",
+     "sig_eps": 2e-05
+    }
+   ],
+   [
+    0.7618421989316012,
+    {
+     "latents": "map",
+     "sig_eps": 0.0001
+    }
+   ],
+   [
+    0.7741544553853579,
+    {
+     "latents": "map",
+     "sig_eps": null
+    }
+   ]
+  ],
+  "phys_gbt": [
+   [
+    0.21835678445381726,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 31,
+     "l2": 1.0
+    }
+   ],
+   [
+    0.2310390069664485,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31,
+     "l2": 1.0
+    }
+   ],
+   [
+    0.2310632716545378,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.23611696792454415,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 7,
+     "l2": 1.0
+    }
+   ],
+   [
+    0.23767095518095746,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.23908555747805904,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 31,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.23921307566659997,
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 7,
+     "l2": 0.0
+    }
+   ],
+   [
+    0.24470133415784287,
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7,
+     "l2": 1.0
+    }
+   ]
+  ],
+  "ude_kan": [
+   [
+    0.22099331386069504,
+    {
+     "latents": "amortized",
+     "sig_eps": 0.0001,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.23744217147926505,
+    {
+     "latents": "amortized",
+     "sig_eps": null,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.3029666583863047,
+    {
+     "latents": "map",
+     "sig_eps": 0.0001,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.3301398408162701,
+    {
+     "latents": "map",
+     "sig_eps": null,
+     "l1": 0.001
+    }
+   ]
+  ],
+  "ude_mlp": [
+   [
+    0.14647852468435757,
+    {
+     "latents": "amortized",
+     "sig_eps": 0.0001,
+     "l1": 0.0001
+    }
+   ],
+   [
+    0.14719031996024448,
+    {
+     "latents": "amortized",
+     "sig_eps": null,
+     "l1": 0.01
+    }
+   ],
+   [
+    0.14864606413490195,
+    {
+     "latents": "amortized",
+     "sig_eps": null,
+     "l1": 0.0001
+    }
+   ],
+   [
+    0.15983770416078927,
+    {
+     "latents": "amortized",
+     "sig_eps": 0.0001,
+     "l1": 0.01
+    }
+   ],
+   [
+    0.4138981312599762,
+    {
+     "latents": "map",
+     "sig_eps": 0.0001,
+     "l1": 0.01
+    }
+   ],
+   [
+    0.4315721945875893,
+    {
+     "latents": "map",
+     "sig_eps": 0.0001,
+     "l1": 0.0001
+    }
+   ],
+   [
+    0.4397009570968661,
+    {
+     "latents": "map",
+     "sig_eps": null,
+     "l1": 0.01
+    }
+   ],
+   [
+    0.44352884491628003,
+    {
+     "latents": "map",
+     "sig_eps": null,
+     "l1": 0.0001
+    }
+   ]
+  ],
+  "ude_seq": [
+   [
+    0.15147172395766437,
+    {
+     "latents": "sequence",
+     "sig_eps": null,
+     "l1": 0.0001
+    }
+   ],
+   [
+    0.15431325035654037,
+    {
+     "latents": "sequence",
+     "sig_eps": 0.0001,
+     "l1": 0.0001
+    }
+   ],
+   [
+    0.157528395966937,
+    {
+     "latents": "sequence",
+     "sig_eps": null,
+     "l1": 0.01
+    }
+   ],
+   [
+    0.16814670637553922,
+    {
+     "latents": "sequence",
+     "sig_eps": 0.0001,
+     "l1": 0.01
+    }
+   ]
+  ],
+  "ude_sparse": [
+   [
+    0.2377438396741412,
+    {
+     "latents": "amortized",
+     "sig_eps": null,
+     "l1": 0.1
+    }
+   ],
+   [
+    0.23904809854952394,
+    {
+     "latents": "amortized",
+     "sig_eps": null,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.23912405233125708,
+    {
+     "latents": "amortized",
+     "sig_eps": 0.0001,
+     "l1": 0.1
+    }
+   ],
+   [
+    0.2436695418338092,
+    {
+     "latents": "amortized",
+     "sig_eps": 0.0001,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.7457001775166698,
+    {
+     "latents": "map",
+     "sig_eps": null,
+     "l1": 0.1
+    }
+   ],
+   [
+    0.7475172100974329,
+    {
+     "latents": "map",
+     "sig_eps": null,
+     "l1": 0.001
+    }
+   ],
+   [
+    0.7734676328263895,
+    {
+     "latents": "map",
+     "sig_eps": 0.0001,
+     "l1": 0.1
+    }
+   ],
+   [
+    0.7753727568192209,
+    {
+     "latents": "map",
+     "sig_eps": 0.0001,
+     "l1": 0.001
+    }
+   ]
+  ]
+ }
+}

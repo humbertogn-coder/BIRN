@@ -63,20 +63,34 @@ def test_early_window_has_no_leakage():
     xa = B.gbt_rows(batch, enc)[0]
     xb = B.gbt_rows(pert, enc)[0]
     np.testing.assert_allclose(xa, xb)
+    np.testing.assert_allclose(F.early_sequence(batch), F.early_sequence(pert))
 
 
-@pytest.mark.parametrize(
-    "corr,phys", [("none", True), ("mlp", True), ("kan", True), ("sparse", True), ("neural", False)]
-)
-def test_fleet_models_run_and_map_ignores_future(corr, phys):
+CASES = [
+    ("none", True, "map"),
+    ("mlp", True, "map"),
+    ("kan", True, "map"),
+    ("sparse", True, "map"),
+    ("neural", False, "map"),
+    ("none", True, "amortized"),
+    ("mlp", True, "sequence"),
+]
+
+
+@pytest.mark.parametrize("corr,phys,lat", CASES)
+def test_fleet_models_run_and_latents_ignore_future(corr, phys, lat):
     batch = D.stack(_fake_cells())
     batch["enc"] = F.encoder_features(batch)
     fb = {k: batch[k] for k in ("events", "q", "eps", "rpt", "enc")}
-    spec = F.Spec(physics=phys, correction=corr, latents="map")
+    fb["enc_seq"] = F.early_sequence(batch)
+    spec = F.Spec(physics=phys, correction=corr, latents=lat)
     params, _ = F.fit_fleet(spec, fb, steps=20, lr=1e-2, sig_eps=1e-4, eval_every=10)
     q, r, z = F.forecast(spec, params, fb, sig_eps=1e-4)
     assert q.shape == (4, D.N_CYCLES) and r.shape == (4, 6) and np.all(np.isfinite(q))
-    pert = {k: v for k, v in _perturb_future(batch).items() if k in fb}
+    pb = _perturb_future(batch)
+    pert = {k: v for k, v in pb.items() if k in fb}
+    pert["enc"] = F.encoder_features(pb)
+    pert["enc_seq"] = F.early_sequence(pb)
     _, _, z2 = F.forecast(spec, params, pert, sig_eps=1e-4)
     np.testing.assert_allclose(z, z2, atol=1e-8)
 

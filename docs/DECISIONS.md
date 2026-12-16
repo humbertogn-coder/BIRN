@@ -767,3 +767,25 @@ fact: the closed forms and their exact equivalences (softsign, ISRU, rational, s
 logarithm, product and smooth-minimum limits) and their numerical safety. The post hoc
 observation on `chem2_softplus` (`docs/HYBRID_RESULTS.md` §7) is exploratory and is not a
 result.
+
+## D-0047 — Freeze of `forecast-v1` (2026-12-16)
+
+**Question (Carlos, 2026-12-15).** On PyBaMM synthetic data, use hybrid and exotic
+architectures (not BIRN layers) to forecast ageing better. Protocol:
+`docs/FORECAST_PROTOCOL.md`.
+
+**Frozen.** Fleet of 260 PyBaMM DFN cells (OKane2022, all degradation mechanisms; 149 / 30
+/ 50 / 27 usable cells in train / val / test_id / test_ood after attrition). Task: from the
+first 50 cycles and the known future protocol, forecast capacity over cycles 52–250. Ten
+models (curve, phys, gbt, gru, neural; hybrids ude_mlp, ude_kan, ude_sparse, ude_seq,
+phys_gbt) plus the hybrid ensemble; configurations chosen on validation
+(`configs/forecast/forecast_v1_selection.json`); hypotheses F1–F5 with the advantage rule
+(≥ 10 % lower mean per-cell RMSE and a 95 % bootstrap CI of the paired difference below 0).
+
+**Choices.**
+1. Amortized (encoder) latents are allowed as an option for every fleet model and chosen on
+   validation; they won for all of them.
+2. Seeds 0–2 for every seed-dependent model; per-cell RMSE averaged over seeds.
+3. Data-efficiency runs (37 and 75 training cells) for every model.
+4. Group representatives chosen on the validation RMSE of the final runs.
+

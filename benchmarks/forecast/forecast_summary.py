@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 GAIN = 0.10
 BOOT = 10000
 GROUPS = {
-    "hybrid": ("ude_mlp", "ude_kan", "ude_sparse", "phys_gbt", "ens_hybrid"),
+    "hybrid": ("ude_mlp", "ude_kan", "ude_sparse", "ude_seq", "phys_gbt", "ens_hybrid"),
     "non_hybrid": ("curve", "phys", "gbt", "gru", "neural"),
     "black_box": ("gbt", "gru", "neural"),
     "physics": ("phys",),
@@ -61,14 +61,16 @@ def collect(directory, size=None):
 
 
 def add_hybrid_ensemble(res, ens, data):
-    """``ens_hybrid``: mean forecast of the seed-ensembles of the four hybrid models."""
-    members = [m for m in GROUPS["hybrid"][:4] if m in ens]
+    """``ens_hybrid``: mean forecast of the seed-ensembles of the five hybrid models."""
+    members = [m for m in GROUPS["hybrid"][:5] if m in ens]
     if len(members) < 2:
         return
     res["ens_hybrid"] = {"n_seeds": 1, "members": members}
+    ens["ens_hybrid"] = {}
     for s in ("val", "test_id", "test_ood"):
         q = np.mean([ens[m][s]["q"] for m in members], axis=0)
         r = np.mean([ens[m][s]["rpt"] for m in members], axis=0)
+        ens["ens_hybrid"][s] = {"q": q, "rpt": r}
         b = data.batches[s]
         e = D.forecast_errors(q, b["q_true"], r, b["rpt_true"])
         res["ens_hybrid"][s] = {k: e[k] for k in METRICS}

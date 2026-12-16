@@ -196,6 +196,10 @@ def init_globals(spec: Spec, n_enc_in: int):
         g["scale_q"] = jnp.asarray(np.log(1e-2))
     if spec.latents == "amortized":
         g["enc"] = mlp_init(k3, [n_enc_in, 16, spec.n_z], scale_last=0.1)
+    if spec.latents == "sequence":
+        k3a, k3b = jax.random.split(k3)
+        g["enc_gru"] = gru_init(k3a, 3, SEQ_HIDDEN)
+        g["enc"] = mlp_init(k3b, [n_enc_in + SEQ_HIDDEN, 16, spec.n_z], scale_last=0.1)
     return g
 
 
@@ -289,9 +293,51 @@ def encoder_features(batch) -> np.ndarray:
     )
 
 
-def latents_from(spec, g, z_free, enc_x):
+def gru_init(key, n_in, hidden):
+    k1, k2 = jax.random.split(key)
+    return {
+        "wx": jax.random.normal(k1, (n_in, 3 * hidden)) / np.sqrt(n_in),
+        "wh": jax.random.normal(k2, (hidden, 3 * hidden)) / np.sqrt(hidden),
+        "b": jnp.zeros(3 * hidden),
+    }
+
+
+def gru_encode(p, seq):
+    """Final hidden state of a GRU over ``seq`` (T, n_in)."""
+    hdim = p["wh"].shape[0]
+
+    def cell(h, x):
+        gx = x @ p["wx"] + p["b"]
+        gh = h @ p["wh"]
+        r = jax.nn.sigmoid(gx[:hdim] + gh[:hdim])
+        u = jax.nn.sigmoid(gx[hdim : 2 * hdim] + gh[hdim : 2 * hdim])
+        c = jnp.tanh(gx[2 * hdim :] + r * gh[2 * hdim :])
+        return (1 - u) * c + u * h, None
+
+    return jax.lax.scan(cell, jnp.zeros(hdim), seq)[0]
+
+
+SEQ_HIDDEN = 16
+
+
+def early_sequence(batch) -> np.ndarray:
+    """Early-cycle sequence (B, 49, 3): capacity relative to its last level, inefficiency (only
+    where it does not use cycle 50), and cycle position."""
+    q = batch["q"][:, D.EARLY_Q]
+    q_ref = q[:, -5:].mean(1, keepdims=True)
+    eps = np.zeros_like(q)
+    keep = np.isin(D.EARLY_Q, D.EARLY_EPS)
+    eps[:, keep] = batch["eps"][:, D.EARLY_Q[keep]]
+    pos = np.broadcast_to(D.EARLY_Q / 50.0, q.shape)
+    return np.stack([(q - q_ref) * 20.0, eps * 1e3, pos], axis=2)
+
+
+def latents_from(spec, g, z_free, enc_x, enc_seq=None):
     if spec.latents == "amortized":
         return mlp_apply(g["enc"], enc_x)
+    if spec.latents == "sequence":
+        h = gru_encode(g["enc_gru"], enc_seq)
+        return mlp_apply(g["enc"], jnp.concatenate([enc_x, h]))
     return z_free
 
 
@@ -353,7 +399,9 @@ def _train_fns(spec_key, sig_eps, l1):
 
     def loss(params, batch):
         g, zf = params
-        z = jax.vmap(lambda zz, x: latents_from(spec, g, zz, x))(zf, batch["enc"])
+        z = jax.vmap(lambda zz, x, sq: latents_from(spec, g, zz, x, sq))(
+            zf, batch["enc"], batch["enc_seq"]
+        )
         d = jax.vmap(
             lambda zz, ev, q, e, r: _data_terms(spec, g, zz, ev, q, e, r, mq, me, mr, sig_eps)
         )(z, batch["events"], batch["q"], batch["eps"], batch["rpt"])
@@ -443,8 +491,12 @@ def _map_fns(spec_key, sig_eps):
 
 def infer_latents(spec, params, batch, mu, sd, sig_eps=None):
     g, _ = params
-    if spec.latents == "amortized":
-        return np.asarray(jax.vmap(lambda x: mlp_apply(g["enc"], x))(jnp.asarray(batch["enc"])))
+    if spec.latents in ("amortized", "sequence"):
+        return np.asarray(
+            jax.vmap(lambda x, sq: latents_from(spec, g, None, x, sq))(
+                jnp.asarray(batch["enc"]), jnp.asarray(batch["enc_seq"])
+            )
+        )
     solve = _map_fns((*spec.key(), spec.seed), sig_eps)
     z0 = jnp.broadcast_to(jnp.asarray(mu), (batch["q"].shape[0], spec.n_z))
     args = (
@@ -478,7 +530,7 @@ def empirical_prior(spec, params):
 
 def forecast(spec, params, batch, sig_eps=None, prior=None):
     """Forecast cells from their early window. Returns (q_pred (B, 250), rpt_pred (B, 6), z)."""
-    if spec.latents == "amortized":
+    if spec.latents in ("amortized", "sequence"):
         z = infer_latents(spec, params, batch, None, None)
     else:
         mu, sd = prior if prior is not None else empirical_prior(spec, params)

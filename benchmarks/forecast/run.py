@@ -39,6 +39,7 @@ FLEET = {  # model -> (physics, correction)
     "ude_mlp": (True, "mlp"),
     "ude_kan": (True, "kan"),
     "ude_sparse": (True, "sparse"),
+    "ude_seq": (True, "mlp"),
 }
 GRIDS = {
     "curve": [{}],
@@ -67,6 +68,9 @@ GRIDS = {
         for s in (None, 1e-4)
         for r in (1e-3, 1e-1)
     ],
+    "ude_seq": [
+        {"latents": "sequence", "sig_eps": s, "l1": r} for s in (None, 1e-4) for r in (1e-4, 1e-2)
+    ],
     "gbt": [
         {"learning_rate": a, "max_leaf_nodes": b, "l2": c}
         for a, b, c in itertools.product((0.03, 0.1), (7, 31), (0.0, 1.0))
@@ -80,8 +84,10 @@ GRIDS = {
         for h, a, w in itertools.product((16, 32), (1e-3, 3e-3), (1e-4, 1e-2))
     ],
 }
-STOCHASTIC = {"neural", "ude_mlp", "ude_kan", "ude_sparse", "gru"}
-HYBRID = ("ude_mlp", "ude_kan", "ude_sparse", "phys_gbt")
+# Every model whose training depends on a random seed (amortized encoders, network
+# initialisation, the physics fits inside phys_gbt) is run with 3 seeds.
+STOCHASTIC = {"phys", "phys_gbt", "neural", "ude_mlp", "ude_kan", "ude_sparse", "ude_seq", "gru"}
+HYBRID = ("ude_mlp", "ude_kan", "ude_sparse", "ude_seq", "phys_gbt")
 NON_HYBRID = ("curve", "phys", "gbt", "gru", "neural")
 FLEET_STEPS = 3000
 CROSS_FOLDS = 5
@@ -126,7 +132,9 @@ class Data:
 
 
 def _fleet_batch(b):
-    return {k: b[k] for k in ("events", "q", "eps", "rpt", "enc")}
+    out = {k: b[k] for k in ("events", "q", "eps", "rpt", "enc")}
+    out["enc_seq"] = F.early_sequence(b)
+    return out
 
 
 def fit_fleet_model(name, conf, seed, data, train=None):
