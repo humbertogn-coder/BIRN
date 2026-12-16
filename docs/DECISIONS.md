@@ -812,3 +812,26 @@ ensemble. No model anticipates the transport-limited capacity collapse of two OO
 **Decision.** `forecast-v1` is closed. A follow-up (porosity or resistance state in the
 compact physics, calibrated uncertainty, measured cells) is Carlos's decision.
 
+
+## D-0049 — `forecast-v2`: development on v1 cells, freeze, fresh test cells (2026-12-16)
+
+**Request (Carlos, 2026-12-16).** Continue on this route; freedom to modify architectures to
+improve the forecasts.
+
+**Design.** forecast-v1's test cells are now development data. 80 fresh cells (test2_id 50,
+test2_ood 30; seeds 34000+ and 35000+) were simulated with the same generator; they were not
+looked at before this freeze. Protocol: `docs/FORECAST_V2_PROTOCOL.md`.
+
+**Development findings (v1 cells).** About 85 % of the in-range error is latent inference from
+the early window (full-trajectory latents 0.022 vs forecast 0.138); true multipliers would
+only reach 0.097. Voltage-curve features, extra features, encoder weight decay, EMA, clipped
+correction inputs, protocol-conditioned encoders and a simulation-trained encoder did not
+help robustly (several hurt). Combining architectures did: the equal-weight ensemble of
+`ude_mlp`, `ude_seq`, `ude_kan` and `gru` seed ensembles (chosen on validation).
+
+**Frozen.** v1 model configurations; 5 seeds for the ensemble members, `neural`; 3 for
+`phys`; 37-cell runs with 3 seeds; candidate `ens_v2`; comparisons V1–V5 and replication
+R1–R3, R5 on test2 with the v1 advantage rule. Code changes since D-0048: optional encoder
+weight decay, EMA and clipped correction inputs in `fleet.py` (off by default; v1 results
+unchanged), measured RPT voltage curves in the loader (drawn after the v1 noise, which is
+therefore unchanged), `run_v2.py`, `forecast_v2_summary.py`, development scripts.

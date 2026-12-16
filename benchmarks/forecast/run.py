@@ -139,7 +139,13 @@ def _fleet_batch(b):
 
 def fit_fleet_model(name, conf, seed, data, train=None):
     physics, corr = FLEET[name]
-    spec = F.Spec(physics=physics, correction=corr, latents=conf["latents"], seed=seed)
+    spec = F.Spec(
+        physics=physics,
+        correction=corr,
+        latents=conf["latents"],
+        seed=seed,
+        clip=bool(conf.get("clip", False)),
+    )
     tr = train if train is not None else data.batches["train"]
     val = data.batches["val"]
     sig = conf["sig_eps"]
@@ -157,6 +163,8 @@ def fit_fleet_model(name, conf, seed, data, train=None):
         l1=conf.get("l1", 0.0),
         val=val_score,
         eval_every=250,
+        enc_l2=conf.get("enc_l2", 0.0),
+        ema=conf.get("ema", 0.0),
     )
     return spec, params, hist
 

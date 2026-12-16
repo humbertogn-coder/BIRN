@@ -108,8 +108,17 @@ def kan_apply(layers, x):
     return x
 
 
-def _features(t, ic, L, s, M, tau_h):
-    """Standardised inputs of the corrections."""
+T_CLIP = (283.15, 313.15)  # training range of the segment temperatures (K)
+I_CLIP = (0.3, 1.0)  # training range of the charge rates (C)
+
+
+def _features(t, ic, L, s, M, tau_h, clip=False):
+    """Standardised inputs of the corrections. ``clip``: temperature and charge rate held at
+    the edges of the training range, so that the learned correction does not extrapolate
+    (the physics terms still see the true conditions)."""
+    if clip:
+        t = jnp.clip(t, *T_CLIP)
+        ic = jnp.where(ic > 0, jnp.clip(ic, *I_CLIP), ic)
     return jnp.stack(
         [
             (t - T_REF) / 15.0,
@@ -145,11 +154,12 @@ def _cap_library(t, L, M):
 
 # ------------------------------------------------------------------------- models
 class Spec:
-    def __init__(self, physics=True, correction="none", latents="map", seed=0):
+    def __init__(self, physics=True, correction="none", latents="map", seed=0, clip=False):
         self.physics = physics
         self.correction = correction
         self.latents = latents
         self.seed = seed
+        self.clip = clip
         self.n_z = (4 if physics else 1) + (N_E if correction != "none" else 0)
 
     def key(self):
@@ -229,7 +239,7 @@ def simulate(spec: Spec, g, z, ev):
                 * _arr(t, g["Ea_m"])
                 * ics ** g["beta"]
             )
-        f = jnp.concatenate([_features(t, ic, L, s, M, tau_h), e])
+        f = jnp.concatenate([_features(t, ic, L, s, M, tau_h, spec.clip), e])
         if corr in ("mlp", "neural"):
             dL = dL + (is_cyc + is_rpt) * jnp.exp(g["scale_l"]) * jax.nn.softplus(
                 mlp_apply(g["net_l"], f)[0]
@@ -246,7 +256,9 @@ def simulate(spec: Spec, g, z, ev):
         q = g["c0"] + zc + g["c1"] * tau + g["c2"] * tau**2 - L_new
         if phys:
             q = q - g["w_m"] * M_new
-        f_new = jnp.concatenate([_features(t, ic, L_new, s_new, M_new, tau_h + hours), e])
+        f_new = jnp.concatenate(
+            [_features(t, ic, L_new, s_new, M_new, tau_h + hours, spec.clip), e]
+        )
         if corr in ("mlp", "neural"):
             q = q + jnp.exp(g["scale_q"]) * mlp_apply(g["net_q"], f_new)[0]
         elif corr == "kan":
@@ -381,18 +393,21 @@ def z_prior_sd(spec):
     return sd
 
 
-def penalty(spec, g, l1):
+def penalty(spec, g, l1, enc_l2=0.0):
     p = 0.0
+    if enc_l2:
+        enc = [g[k] for k in ("enc", "enc_gru") if k in g]
+        p = p + enc_l2 * sum(jnp.sum(x**2) for x in jax.tree_util.tree_leaves(enc))
     if spec.correction == "sparse":
-        p = l1 * (jnp.sum(jax.nn.softplus(g["lib"])) + jnp.sum(jnp.abs(g["caplib"])))
+        p = p + l1 * (jnp.sum(jax.nn.softplus(g["lib"])) + jnp.sum(jnp.abs(g["caplib"])))
     if spec.correction in ("mlp", "kan", "neural"):
         leaves = [x for x in jax.tree_util.tree_leaves((g["net_l"], g["net_q"]))]
-        p = l1 * sum(jnp.sum(x**2) for x in leaves)
+        p = p + l1 * sum(jnp.sum(x**2) for x in leaves)
     return p
 
 
 @functools.lru_cache(maxsize=32)
-def _train_fns(spec_key, sig_eps, l1):
+def _train_fns(spec_key, sig_eps, l1, enc_l2=0.0):
     spec = Spec(*spec_key)
     mq, me, mr = full_masks()
     sd = z_prior_sd(spec)
@@ -407,7 +422,7 @@ def _train_fns(spec_key, sig_eps, l1):
         )(z, batch["events"], batch["q"], batch["eps"], batch["rpt"])
         prior = 0.5 * jnp.sum((z / sd) ** 2)
         n = batch["q"].shape[0]
-        return (jnp.sum(d) + prior) / n + penalty(spec, g, l1)
+        return (jnp.sum(d) + prior) / n + penalty(spec, g, l1, enc_l2)
 
     return jax.jit(jax.value_and_grad(loss)), jax.jit(loss)
 
@@ -423,34 +438,41 @@ def fit_fleet(
     val=None,
     eval_every=250,
     init=None,
+    enc_l2=0.0,
+    ema=0.0,
 ):
     """Joint fit of global parameters and per-cell latents (or encoder) on full trajectories.
     ``val``: optional (batch, forecast_fn) for checkpoint selection on validation RMSE."""
     n = batch["q"].shape[0]
     g = init if init is not None else init_globals(spec, batch["enc"].shape[1])
     params = (g, jnp.zeros((n, spec.n_z)))
-    grad_fn, _ = _train_fns((*spec.key(), spec.seed), sig_eps, l1)
+    grad_fn, _ = _train_fns((*spec.key(), spec.seed, spec.clip), sig_eps, l1, enc_l2)
     sched = optax.cosine_decay_schedule(lr, steps, alpha=0.05)
     tx = optax.chain(optax.clip_by_global_norm(100.0), optax.adam(sched))
     st = tx.init(params)
     jb = {k: jnp.asarray(v) for k, v in batch.items()}
 
     @jax.jit
-    def step(params, st):
+    def step(params, st, avg):
         val_, grads = grad_fn(params, jb)
         upd, st = tx.update(grads, st, params)
-        return optax.apply_updates(params, upd), st, val_
+        params = optax.apply_updates(params, upd)
+        avg = jax.tree_util.tree_map(lambda a, p: ema * a + (1.0 - ema) * p, avg, params)
+        return params, st, avg, val_
 
+    # ``ema`` > 0: checkpoints are taken from an exponential moving average of the parameters.
+    avg = params
     best, best_score, history = params, np.inf, []
     for i in range(steps):
-        params, st, lv = step(params, st)
+        params, st, avg, lv = step(params, st, avg)
         if (i + 1) % eval_every == 0 or i == steps - 1:
+            cand = avg if ema else params
             score = float(lv)
             if val is not None:
-                score = float(np.mean(val(params)))
+                score = float(np.mean(val(cand)))
             history.append((i + 1, float(lv), score))
             if np.isfinite(score) and score < best_score:
-                best, best_score = params, score
+                best, best_score = cand, score
     return best, history
 
 
@@ -497,7 +519,7 @@ def infer_latents(spec, params, batch, mu, sd, sig_eps=None):
                 jnp.asarray(batch["enc"]), jnp.asarray(batch["enc_seq"])
             )
         )
-    solve = _map_fns((*spec.key(), spec.seed), sig_eps)
+    solve = _map_fns((*spec.key(), spec.seed, spec.clip), sig_eps)
     z0 = jnp.broadcast_to(jnp.asarray(mu), (batch["q"].shape[0], spec.n_z))
     args = (
         g,

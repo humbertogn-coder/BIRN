@@ -112,12 +112,17 @@ def add_noise(cell: dict, noise: dict, seed: int) -> dict:
     out["q_obs"] = cell["q"] + rng.normal(0.0, sq, cell["q"].shape)
     out["eps_obs"] = cell["eps"] + rng.normal(0.0, noise["inefficiency"], cell["eps"].shape)
     out["rpt_obs"] = cell["rpt"] + rng.normal(0.0, sq, cell["rpt"].shape)
+    # Drawn last so that the capacity and inefficiency noise of forecast-v1 is unchanged.
+    if "rpt_voltage" in cell:
+        out["rpt_v_obs"] = cell["rpt_voltage"] + rng.normal(
+            0.0, noise.get("voltage_v", 0.0), cell["rpt_voltage"].shape
+        )
     return out
 
 
 def stack(cells: list[dict]) -> dict:
     """Arrays for a list of measured cells (B, ...)."""
-    return {
+    out = {
         "events": np.stack([events(c["temps"], c["rates"]) for c in cells]),
         "q": np.stack([c["q_obs"] for c in cells]),
         "eps": np.stack([np.nan_to_num(c["eps_obs"]) for c in cells]),
@@ -127,6 +132,10 @@ def stack(cells: list[dict]) -> dict:
         "temps": np.stack([c["temps"] for c in cells]),
         "rates": np.stack([c["rates"] for c in cells]),
     }
+    if all("rpt_voltage" in c for c in cells):
+        out["rpt_grid"] = np.stack([c["rpt_q_grid"] for c in cells])
+        out["rpt_v"] = np.stack([c.get("rpt_v_obs", c["rpt_voltage"]) for c in cells])
+    return out
 
 
 def forecast_errors(q_pred: np.ndarray, q_true: np.ndarray, rpt_pred=None, rpt_true=None):
