@@ -150,3 +150,12 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
       equivalence tests, controls, 13 synthetic problems, frozen protocol (D-0045)
 - [x] Results (`docs/HYBRID_RESULTS.md`, D-0046): no hypothesis supported; stop rule applied
 - [ ] Group 3 (real data), variant D, variant E and group 4 — not justified by the rule
+
+## Hybrid forecasting on PyBaMM (`docs/FORECAST_PROTOCOL.md`)
+
+- [x] Fleet generator (PyBaMM DFN, OKane2022, all mechanisms), 10 forecasting models and a
+      hybrid ensemble, leakage tests, validation tuning, frozen protocol (D-0047)
+- [x] Results (`docs/FORECAST_RESULTS.md`, D-0048): F2, F3, F5 supported; F1, F4 not
+- [ ] Possible `forecast-v2` (Carlos's decision): porosity/resistance state in the physics,
+      uncertainty (calibrated intervals), measured cells
+

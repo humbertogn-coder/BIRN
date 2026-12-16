@@ -789,3 +789,26 @@ phys_gbt) plus the hybrid ensemble; configurations chosen on validation
 3. Data-efficiency runs (37 and 75 training cells) for every model.
 4. Group representatives chosen on the validation RMSE of the final runs.
 
+## D-0048 — Outcome of `forecast-v1` (2026-12-16)
+
+**Run.** From the frozen commit `03c15cf`: 26 final runs and 52 data-efficiency runs, 0
+failed; about 3.9 h of recorded training time. Results: `docs/FORECAST_RESULTS.md`.
+
+| Hypothesis | Outcome |
+|---|---|
+| F1 best hybrid vs best non-hybrid, test_id | not supported (0.149 vs 0.147) |
+| F2 same, test_ood | supported (0.799 vs 0.923, 13.4 % lower, CI upper −0.004) |
+| F3 best hybrid vs physics only | supported (test_id 0.149 vs 0.270; test_ood 0.799 vs 0.948) |
+| F4 best hybrid vs best black box | not supported (fails on test_id) |
+| F5 37 training cells, hybrid vs black box | supported (0.256 vs 0.397) |
+
+**Findings kept.** Physics-structured hybrids are data-efficient and somewhat better out of
+range; with ample in-range data a neural ODE with the same encoder catches up. KAN,
+sparse-library and stacked-tree corrections are no better than an MLP correction. Amortized
+latents are the most important single ingredient. Post hoc (`exploratory.json`): the
+out-of-range gain holds for single UDE models but is narrow for the registered equal-weight
+ensemble. No model anticipates the transport-limited capacity collapse of two OOD cells.
+
+**Decision.** `forecast-v1` is closed. A follow-up (porosity or resistance state in the
+compact physics, calibrated uncertainty, measured cells) is Carlos's decision.
+

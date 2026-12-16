@@ -29,8 +29,13 @@ First real-data benchmark (23 public lithium-metal cells): a mechanism-structure
 BIRN-Physics fade model was not distinguishable from the best simple or neural baseline in
 any setting; no model anticipated the capacity knee of an unseen cell design.
 
-Not implemented yet: estimator-style API, BIRN-Physics, battery data. See
-`docs/ROADMAP.md`.
+Forecasting on a synthetic PyBaMM fleet (`forecast-v1`): hybrid physics–ML models
+(universal differential equations) match the best neural forecasters with 149 training cells,
+are about a third more accurate with 37 cells and about 13 % more accurate out of range;
+nothing anticipates a capacity collapse that is absent from the training data and from the
+physics.
+
+Not implemented yet: estimator-style API. See `docs/ROADMAP.md`.
 
 ## Example
 
@@ -92,6 +97,8 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/CRITICISM_RESULTS.md` — its results (temperature variation within a cell is what detects them)
 - `docs/HYBRID_PROTOCOL.md` — chemical-kinetics layers inside conventional neural networks
 - `docs/HYBRID_RESULTS.md` — its results (no advantage over rational, polynomial and multiplicative controls)
+- `docs/FORECAST_PROTOCOL.md` — forecasting ageing of a PyBaMM fleet with hybrid physics–ML and exotic architectures
+- `docs/FORECAST_RESULTS.md` — its results (hybrids win with scarce data and out of range, not with ample data in range)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

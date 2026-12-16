@@ -164,7 +164,7 @@ def main(argv=None):
     if res_mid:
         out["sizes_table"] = {
             n: {m: float(np.mean(r[m]["test_id"]["rmse"])) for m in r}
-            for n, r in ((37, res_small), (75, res_mid), (150, res))
+            for n, r in ((37, res_small), (75, res_mid), (len(data.batches["train"]["seeds"]), res))
         }
     (root / "summary.json").write_text(json.dumps(out, indent=1, default=float) + "\n")
     print("selected", out["selected"])
