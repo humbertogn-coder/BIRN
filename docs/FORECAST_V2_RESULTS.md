@@ -5,8 +5,9 @@ decision D-0049; outcome D-0050). 80 fresh cells simulated (3.3 h of recorded si
 time). Usable: test2_id 50 of 50 and test2_ood 23 of 30; 7 OOD simulations stopped before
 the end (35010, 35013, 35015, 35016, 35018, 35024, 35026). 48 models trained (5.5 h of
 recorded training time, partly with three processes on two cores), 0 failed. Re-training
-reproduced forecast-v1's numbers exactly in the 6 shared runs checked. Outputs (Git-ignored):
-`artifacts/forecast/forecast-v2/` (`summary.json` pre-registered, `exploratory.json` post
+reproduced forecast-v1's numbers exactly in the 6 shared runs checked. After the freeze, the runner and analysis were fixed to load the fresh splits
+(they had read only the v1 splits by default); no model, rule or comparison changed. Outputs
+(Git-ignored): `artifacts/forecast/forecast-v2/` (`summary.json` pre-registered, `exploratory.json` post
 hoc)._
 
 ## 1. Registered outcomes (fresh cells only)
