@@ -162,3 +162,10 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 - [ ] Possible follow-up (Carlos's decision): porosity/resistance state in the physics,
       calibrated uncertainty, more informative early measurements, measured cells
 
+## BIRN-Physarum (`docs/PHYSARUM_PROTOCOL.md`)
+
+- [x] Fixed and adaptive transport, numerical validation, reset experiment, association and
+      switching tasks, matched controls (D-0051, D-0052): no advantage
+- [ ] P3-P5 and electrochemical applications: stopped by the frozen rule
+- [ ] Verify `docs/PHYSARUM_LITERATURE.md` at the sources (needs web access)
+- [ ] Optional, Carlos's decision: structural damage and recovery (H5)

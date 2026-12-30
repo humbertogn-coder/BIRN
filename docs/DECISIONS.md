@@ -870,3 +870,20 @@ gru_params, hebbian, fast_weights, fwp; rules M, H1-H3, H7; three seeds. Deviati
 specification: the complete graph is used for ablations (cost), although it was asked for as a
 limited control only; the literature could not be verified (no web access). Reused: `topology`,
 `provenance`, the protocol rules. New: `birn.physarum`, `benchmarks/physarum`.
+
+## D-0052 — Outcome of `physarum-v1` (2026-12-30)
+
+**Run.** Frozen commit `4ce1f01`; 84 runs, 0 crashed. Results: `docs/PHYSARUM_RESULTS.md`.
+
+**Registered.** M, H1, H2, H3 and H7 not supported. Association MSE 0.453 vs 0.162 (best
+matched control, fwp); switching RMSE 0.702 vs 0.633 (gru_params). One seed of the primary
+model did not train.
+
+**Post hoc.** With stable variants, structural memory is real (99 % kept with nodes reset, about
+0 % with edges reset) and equals a Hebbian network on association, but is about 30 % worse
+than a fast-weight programmer there, 10-20 % worse in switching, and about 10 times slower.
+Mathematically it is a constrained fast-weight network containing Hebbian memory as a limit.
+
+**Decision (frozen rule).** Stop the generic architecture; P3-P5 and electrochemical transfer
+are not started. Compute was about 92 CPU-minutes against the 60 requested. Whether to run the
+damage test (H5) or study conductance dynamics as a physical model is Carlos's decision.
