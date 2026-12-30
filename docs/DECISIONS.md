@@ -887,3 +887,13 @@ Mathematically it is a constrained fast-weight network containing Hebbian memory
 **Decision (frozen rule).** Stop the generic architecture; P3-P5 and electrochemical transfer
 are not started. Compute was about 92 CPU-minutes against the 60 requested. Whether to run the
 damage test (H5) or study conductance dynamics as a physical model is Carlos's decision.
+
+## D-0053 — `self-repair-v1`: scope and freeze (2026-12-30)
+
+**Request (Carlos, 2026-12-30).** Test autonomous structural recovery on the Physarum network
+(this reopens the direction stopped in D-0052, only for damage and recovery, H5).
+
+**Frozen.** `docs/SELF_REPAIR_PROTOCOL.md`: two primaries (R2 redistribution, R5 compartment
+replacement) against time-matched original dynamics; five pilot criteria; hierarchical bootstrap.
+The supplied-archive step was replaced by an independent reproduction because the archive was
+not received. Limit: 60 CPU-minutes, enforced by a ledger.

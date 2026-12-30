@@ -1,0 +1,16 @@
+{
+  "experiment": "self-repair-v1",
+  "protocol": "docs/SELF_REPAIR_PROTOCOL.md",
+  "seeds": [0, 1, 2],
+  "episodes": 1024,
+  "masks": 20,
+  "delay": 20,
+  "primary": {"model": "P2_x", "fraction": 0.2, "recovery_steps": 10},
+  "recovery_times": [0, 1, 2, 5, 10, 20, 50, 100],
+  "forgetting_delays": [0, 5, 10, 20, 30, 50, 75, 100, 150, 200],
+  "fractions": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.9],
+  "frozen": {"R1": {"gamma": 0.01}, "R2": {"budget": "fixed", "rho": 0.03, "p": 2.0}, "R5": {"x": "equilibrium", "D": "local"}},
+  "R4_theta_grid": [0.2, 0.5, 0.8],
+  "train_steps": 2000,
+  "train_lr": {"P2_x": 0.03, "ring": 0.03, "random": 0.03, "modular": 0.03, "hebbian": 0.01, "fwp": 0.01, "gru_params": 0.1, "gru_states": 0.03, "lstm": 0.03}
+}
