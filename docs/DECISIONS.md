@@ -859,3 +859,14 @@ fast-charge collapse cells dominate the error and no architecture helps.
 **Decision.** `forecast-v2` is closed. Further gains need new information (more cells, other
 early measurements) or a physics state that can produce collapses; Carlos decides.
 
+
+## D-0051 — `physarum-v1`: scope and freeze of the first execution (2026-12-30)
+
+**Request (Carlos, 2026-12-30).** New direction: adaptive transport networks with structural
+memory (BIRN-Physarum), first execution limited to section 17 of his specification.
+
+**Frozen.** Protocol `docs/PHYSARUM_PROTOCOL.md`; primary model `P2_linear`; matched controls
+gru_params, hebbian, fast_weights, fwp; rules M, H1-H3, H7; three seeds. Deviations from the
+specification: the complete graph is used for ablations (cost), although it was asked for as a
+limited control only; the literature could not be verified (no web access). Reused: `topology`,
+`provenance`, the protocol rules. New: `birn.physarum`, `benchmarks/physarum`.

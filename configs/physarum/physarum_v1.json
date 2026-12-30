@@ -1,0 +1,66 @@
+{
+  "experiment": "physarum-v1",
+  "description": "First execution (screening) of BIRN-Physarum; docs/PHYSARUM_PROTOCOL.md",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "test_seed": 77001,
+  "n_test": 2048,
+  "test_delays": [
+    5,
+    20,
+    50,
+    100
+  ],
+  "reset_delays": [
+    5,
+    20,
+    50
+  ],
+  "primary": {
+    "assoc": "P2_linear",
+    "switch": "P2_linear"
+  },
+  "matched_controls": [
+    "gru_params",
+    "hebbian",
+    "fast_weights",
+    "fwp"
+  ],
+  "lr": {
+    "assoc": {
+      "P2_x": 0.03,
+      "P2_xD": 0.03,
+      "P1_reservoir": 0.03,
+      "P0_fixed": 0.03,
+      "P0_extra_states": 0.03,
+      "P2_hebb_xD": 0.03,
+      "P2_linear": 0.1,
+      "P2_single_rate": 0.03,
+      "gru_params": 0.1,
+      "gru_states": 0.03,
+      "fwp": 0.01,
+      "hebbian": 0.01,
+      "fast_weights": 0.01,
+      "P2_small_world": 0.03
+    },
+    "switch": {
+      "P2_x": 0.03,
+      "P2_xD": 0.1,
+      "P1_reservoir": 0.03,
+      "P0_fixed": 0.03,
+      "P0_extra_states": 0.01,
+      "P2_hebb_xD": 0.03,
+      "P2_linear": 0.1,
+      "P2_single_rate": 0.03,
+      "gru_params": 0.03,
+      "gru_states": 0.03,
+      "fwp": 0.03,
+      "hebbian": 0.03,
+      "fast_weights": 0.03,
+      "P2_small_world": 0.03
+    }
+  }
+}
