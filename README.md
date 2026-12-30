@@ -106,6 +106,7 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/FORECAST_V2_RESULTS.md` — its results (an ensemble of hybrids and a GRU is best in range; no out-of-range gain)
 - `docs/PHYSARUM_PROTOCOL.md`, `docs/PHYSARUM_MATHEMATICS.md`, `docs/PHYSARUM_LITERATURE.md` — adaptive transport networks
 - `docs/PHYSARUM_RESULTS.md` — results (structural memory is real, no advantage over fast weights)
+- `docs/SELF_REPAIR_*.md` — structural damage and recovery (protocol, mathematics, results, limitations, next steps)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

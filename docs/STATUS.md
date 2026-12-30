@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-30 — `physarum-v1` (first execution of BIRN-Physarum) completed: flux-adaptive conductances store information in the structure, but no registered hypothesis was supported; matched fast-weight and Hebbian models are as good or better and about 10 times faster. The generic architecture is stopped by its rule (D-0052, `docs/PHYSARUM_RESULTS.md`)._
+_Last updated: 2026-12-30 — `self-repair-v1` completed: negative evidence for autonomous structural recovery. Redistribution gives at most +1.6 points; local compartment replacement gives +12.1 (+9.4 in 10 new seeds) but is immediate, equals mean replacement, needs the trained parameters of the lost node, and stays below an unrepaired fast-weight programmer (D-0054, `docs/SELF_REPAIR_RESULTS.md`)._
 
 ## Summary
 
@@ -27,6 +27,7 @@ _Last updated: 2026-12-30 — `physarum-v1` (first execution of BIRN-Physarum) c
 | Hybrid forecasting on PyBaMM | `forecast-v1`: 260 PyBaMM DFN cells (OKane2022, all degradation mechanisms, 5 temperature/charge-rate segments × 50 cycles); forecast cycles 52–250 from the first 50 and the known protocol; 10 models (curve; physics; GBT, GRU seq2seq, neural ODE; UDE with MLP, KAN, sparse-library or GRU-sequence-encoder correction; physics + GBT residual) and a hybrid ensemble; tuned on validation, frozen (D-0047). Test RMSE (% of nominal), 149 cells: UDE-MLP 0.136, neural ODE 0.147, GRU 0.150, physics 0.270, curve 2.20. **F1, F4 not supported; F2 (OOD, 0.799 vs 0.923), F3 and F5 (37 cells: 0.256 vs 0.397) supported.** KAN and sparse-library corrections no better than MLP; amortized latents 2–3× better than per-cell fits. Two OOD cells collapse (transport-limited, 0.5C capacity −35 % in one cycle) and no model foresees it. D-0047, D-0048. |
 | Hybrid forecasting v2 | `forecast-v2`: development on v1 cells (latent inference is ≈85 % of the in-range error; voltage features, extra features, encoder weight decay, EMA, clipped corrections, protocol-conditioned and simulation-trained encoders did not help). Frozen `ens_v2` (ude_mlp + ude_seq + ude_kan + gru, 5 seeds each) tested on 80 fresh cells: in range 0.132 vs ude_mlp single 0.161 (V1) and gru ensemble 0.163 (V3); vs ude_mlp 5-seed ensemble 0.141 not significant (V2); out of range 1.104, no advantage (two collapse cells). Replication: hybrid > black box in range (R1, unlike v1), F2 not replicated, F5 replicated (R5). D-0049, D-0050. |
 | BIRN-Physarum | `physarum-v1`: adaptive transport networks vs GRU, plasticity and fast-weight controls on in-context association and switching regression, with state resets. M, H1-H3, H7 not supported. Equivalence with Hebbian memory proved and tested. D-0051, D-0052. |
+| Self-repair | `self-repair-v1`: permanent node loss in Physarum and conventional networks; R1-R6 repair rules, forgetting, repeated and targeted damage, old/new memory, damage-aware training; 55.2 CPU-min. Negative; information survives (decoder 90 %) but access is lost (73 %). D-0053, D-0054. |
 | 5+ | Not started. |
 
 No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.

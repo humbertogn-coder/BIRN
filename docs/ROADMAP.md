@@ -169,3 +169,9 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 - [ ] P3-P5 and electrochemical applications: stopped by the frozen rule
 - [ ] Verify `docs/PHYSARUM_LITERATURE.md` at the sources (needs web access)
 - [ ] Optional, Carlos's decision: structural damage and recovery (H5)
+
+## Structural recovery (`docs/SELF_REPAIR_PROTOCOL.md`)
+
+- [x] Damage, local repair rules, conventional controls, confirmation with 10 seeds (D-0053, D-0054)
+- [ ] Not run: ring and random topologies, edge-dropout and structured-damage training
+- [ ] Optional, Carlos's decision: mask-aware readout (`docs/SELF_REPAIR_NEXT_STEPS.md`)

@@ -897,3 +897,18 @@ damage test (H5) or study conductance dynamics as a physical model is Carlos's d
 replacement) against time-matched original dynamics; five pilot criteria; hierarchical bootstrap.
 The supplied-archive step was replaced by an independent reproduction because the archive was
 not received. Limit: 60 CPU-minutes, enforced by a ledger.
+
+## D-0054 — Outcome of `self-repair-v1` (2026-12-30)
+
+**Run.** Frozen commit `63a705f`; 55.2 of 60 CPU-minutes; no failed runs. `docs/SELF_REPAIR_RESULTS.md`.
+
+**Registered.** PR (R2 redistribution): +1.6 points, below the +5 criterion. PC (R5 replacement): +12.1
+[+10.2, +13.9], all five criteria met; confirmed with 10 new seeds, +9.4 [+8.1, +10.7]. The
+stronger criterion fails: R5 equals mean replacement and stays below the unrepaired
+fast-weight programmer.
+
+**Interpretation.** R5 restores the operating point, immediately, using the trained parameters of the
+lost node; it is not autonomous recovery. Node dropout gives the same robustness without repair.
+Information survives the damage; access does not. Classified as negative evidence.
+
+**Decision.** No further repair mechanisms for the generic network. Not pushed; Carlos decides.
