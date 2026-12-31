@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """+25-cycle capacity forecast. ``valid`` selects; ``test`` scores the frozen choice once.
 
 python benchmarks/electrochem/capacity_run.py {valid,test}

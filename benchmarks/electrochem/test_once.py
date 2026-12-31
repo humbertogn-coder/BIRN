@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Freeze the validation choice (``freeze``) and score the voltage test set once (``score``)."""
 
 import hashlib

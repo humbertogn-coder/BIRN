@@ -39,7 +39,7 @@ or better; checksums match. This part is Carlos's pilot. Everything below is new
 | P8 / B / S / C learned | single reactors | 12-14 | 35.0-37.4 | 36.1-39.2 | | |
 | linear_time | nonreactor | 8 | 38.3 | 39.5 | 74.0 | 132 |
 
-The full list (34 models, three seeds where stochastic) is in `voltage_test.json`.
+The full list (35 models, three seeds where stochastic) is in `voltage_test.json`.
 
 ![test errors](../artifacts/electrochem/electrochem-v1/figures/fig3_test_errors.png)
 
