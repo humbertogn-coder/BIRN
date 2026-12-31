@@ -107,6 +107,7 @@ Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
 - `docs/PHYSARUM_PROTOCOL.md`, `docs/PHYSARUM_MATHEMATICS.md`, `docs/PHYSARUM_LITERATURE.md` — adaptive transport networks
 - `docs/PHYSARUM_RESULTS.md` — results (structural memory is real, no advantage over fast weights)
 - `docs/SELF_REPAIR_*.md` — structural damage and recovery (protocol, mathematics, results, limitations, next steps)
+- `docs/ELECTROCHEM_*.md` — reactor models on measured Li metal-NMC811 and Li-S cells (protocol, models, results)
 - `AGENTS.md` — instructions for AI coding agents
 
 ## Licence and citation

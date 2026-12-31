@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-30 — `self-repair-v1` completed: negative evidence for autonomous structural recovery. Redistribution gives at most +1.6 points; local compartment replacement gives +12.1 (+9.4 in 10 new seeds) but is immediate, equals mean replacement, needs the trained parameters of the lost node, and stays below an unrepaired fast-weight programmer (D-0054, `docs/SELF_REPAIR_RESULTS.md`)._
+_Last updated: 2026-12-31 — `electrochem-v1` completed on measured cells: reactor states add no demonstrated benefit over matched bases; a trainable charge inventory lowers voltage error from 31.3 to 22.1 mV; a GRU (16.2) and a spline regression (18.6) beat every reactor model (best 20.4). Capacity forecasts equal simple controls (D-0056, `docs/ELECTROCHEM_RESULTS.md`)._
 
 ## Summary
 
@@ -28,6 +28,7 @@ _Last updated: 2026-12-30 — `self-repair-v1` completed: negative evidence for 
 | Hybrid forecasting v2 | `forecast-v2`: development on v1 cells (latent inference is ≈85 % of the in-range error; voltage features, extra features, encoder weight decay, EMA, clipped corrections, protocol-conditioned and simulation-trained encoders did not help). Frozen `ens_v2` (ude_mlp + ude_seq + ude_kan + gru, 5 seeds each) tested on 80 fresh cells: in range 0.132 vs ude_mlp single 0.161 (V1) and gru ensemble 0.163 (V3); vs ude_mlp 5-seed ensemble 0.141 not significant (V2); out of range 1.104, no advantage (two collapse cells). Replication: hybrid > black box in range (R1, unlike v1), F2 not replicated, F5 replicated (R5). D-0049, D-0050. |
 | BIRN-Physarum | `physarum-v1`: adaptive transport networks vs GRU, plasticity and fast-weight controls on in-context association and switching regression, with state resets. M, H1-H3, H7 not supported. Equivalence with Hebbian memory proved and tested. D-0051, D-0052. |
 | Self-repair | `self-repair-v1`: permanent node loss in Physarum and conventional networks; R1-R6 repair rules, forgetting, repeated and targeted damage, old/new memory, damage-aware training; 55.2 CPU-min. Negative; information survives (decoder 90 %) but access is lost (73 %). D-0053, D-0054. |
+| Electrochemical reactors | `electrochem-v1`: measured Li metal-NMC811 voltage (23 cells) and +25-cycle capacity in NMC811 and Li-S (13 cells); 34 voltage models. V1, V2 not supported; C1 met only against weak comparators. D-0055, D-0056. |
 | 5+ | Not started. |
 
 No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.

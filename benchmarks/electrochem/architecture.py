@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (figure text)
 """Architecture diagrams and one worked forward calculation on a training trace (E0)."""
 
 from __future__ import annotations
@@ -87,7 +88,7 @@ def fig_flow():
         28,
         13,
         20,
-        "LINEAR HEAD\nridge, closed form\n$\\hat V=c\\cdot\\phi-\\eta$\n\n8 to 23\ncoefficients",
+        "LINEAR HEAD\nridge, closed form\n$\\hat V=c\\cdot\\phi-\\eta$\n\n8 to 22\ncoefficients\n(99 with\ninteractions)",
         "fit",
     )
     arrow(ax, (88, 38), (91, 38))
@@ -181,7 +182,14 @@ def fig_roles():
             "1 (tau_tot, h)",
             "no: not a flow channel",
         ),
-        ("c", "V per feature", "fitted head", "ridge, equal weight per trace", "8 to 23", "no"),
+        (
+            "c",
+            "V per feature",
+            "fitted head",
+            "ridge, equal weight per trace",
+            "8 to 22 (99 with interactions)",
+            "no",
+        ),
         ("V", "V", "target", "scored in mV", "-", "yes"),
     ]
     fig, ax = plt.subplots(figsize=(13, 4.8))

@@ -923,3 +923,17 @@ on validation evidence (A1 fair clock for the H1 control, A2 reactor counterpart
 Selection in `configs/electrochem/electrochem_v1_selection.json` with model hashes: best reactor
 H1_inventory (19.0 mV), best nonreactor gru8 (15.4 mV); capacity comparators ridge_ratio (NMC) and
 trend (Li-S). Data stay in `data/raw` outside Git.
+
+## D-0056 — Outcome of `electrochem-v1` (2026-12-31)
+
+**Run.** Selection frozen in `6c7fbb2`, test scored once. `docs/ELECTROCHEM_RESULTS.md`.
+
+**Registered.** V1 fails: H1_inventory 20.4 mV beats E0 (31.3, 6 of 6 cells) but not gru8 (16.2). V2 not
+supported in its three comparisons. C1 is met against the validation-chosen comparators but not
+against persistence or the matched polynomial; it is not read as an advantage.
+
+**Findings kept.** A protocol- and age-dependent inventory in one electrochemical compartment
+removes 30 % of the error of E0. Kinetic constants are unidentifiable at a single rate, and at constant
+current reactor states are only a basis of functions of time.
+
+**Decision.** No more reactor compartments on these data. Not pushed; Carlos decides the next data.

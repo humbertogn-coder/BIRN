@@ -54,6 +54,7 @@ def main():
     )
     # half-step convergence with interpolated current, scored at the original samples
     fine = {k: v.copy() for k, v in D.load_discharge(C.DATA, ("train",)).items()}
+    tau = jnp.array([0.015, 0.08, 0.35])
     e = {"C": 0.0, "S_exact": 0.0, "S_implicit": 0.0, "x": 0.0}
     for k in list(fine)[:12]:
         t, i, v = fine[k].T
@@ -62,7 +63,6 @@ def main():
         cells = D.load_cells(C.DATA)
         a, b = (D.make_batch(q, cells) for q in ({k: fine[k]}, half))
         g = lambda q, f: np.asarray(f(jnp.asarray(q["dt"][0]), jnp.asarray(q["feed"][0])))  # noqa: E731
-        tau = jnp.array([0.015, 0.08, 0.35])
         for n, f in (
             ("C", lambda d, u: S.parallel_states(d, u, tau)),
             ("S_exact", lambda d, u: S.cascade_states(d, u, 0.12, 3)),

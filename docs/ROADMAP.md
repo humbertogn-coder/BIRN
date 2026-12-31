@@ -175,3 +175,9 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 - [x] Damage, local repair rules, conventional controls, confirmation with 10 seeds (D-0053, D-0054)
 - [ ] Not run: ring and random topologies, edge-dropout and structured-damage training
 - [ ] Optional, Carlos's decision: mask-aware readout (`docs/SELF_REPAIR_NEXT_STEPS.md`)
+
+## Electrochemical reactors on measured cells (`docs/ELECTROCHEM_PROTOCOL.md`)
+
+- [x] Pilot reproduced, trainable reactors, matched and neural controls, blind test (D-0055, D-0056)
+- [ ] Carlos's decision: data with several discharge rates, pulses or rests; one early measured
+      capacity as an input; time to cutoff
