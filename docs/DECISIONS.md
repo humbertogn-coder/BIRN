@@ -912,3 +912,14 @@ lost node; it is not autonomous recovery. Node dropout gives the same robustness
 Information survives the damage; access does not. Classified as negative evidence.
 
 **Decision.** No further repair mechanisms for the generic network. Not pushed; Carlos decides.
+
+## D-0055 — `electrochem-v1`: protocol and frozen selection (2026-12-31)
+
+**Request (Carlos, 2026-12-31).** Test reactor architectures on measured Li metal-NMC811 voltage and on
++25-cycle capacity in NMC811 and Li-S, offline, starting from his supplied pilot.
+
+**Frozen before any test prediction.** Protocol `docs/ELECTROCHEM_PROTOCOL.md` with two amendments made
+on validation evidence (A1 fair clock for the H1 control, A2 reactor counterpart of the cross spline).
+Selection in `configs/electrochem/electrochem_v1_selection.json` with model hashes: best reactor
+H1_inventory (19.0 mV), best nonreactor gru8 (15.4 mV); capacity comparators ridge_ratio (NMC) and
+trend (Li-S). Data stay in `data/raw` outside Git.

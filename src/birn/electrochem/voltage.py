@@ -28,7 +28,8 @@ class Spec:
     ``learned`` polarisation. ``inventory``: transferable charge per nominal charge depends on
     protocol, age and design (9 parameters); reactor clocks scale with it. ``depletion``: a
     logarithmic term in the remaining inventory. ``knots``: truncated cubics of throughput
-    (nonreactor control). ``cross``: spline terms interact with protocol and age.
+    (nonreactor control), on the same scaled clock as the reactors. ``cross``: spline terms or
+    reactor states interact with protocol and age.
     ``implicit``: backward-Euler S as in the pilot.
     """
 
@@ -106,9 +107,10 @@ def features(spec, th, tr):
             cols.append(c[:, jnp.array([n // 4 - 1, n // 2 - 1, n - 1])])
     if spec.knots:
         kn = jnp.linspace(0.05, 0.95, spec.knots)
-        cols.append(jnp.maximum(x[:, None] - kn, 0) ** 3 * 10)
+        cols.append(jnp.maximum(xs[:, None] - kn, 0) ** 3 * 10)  # same clock as the reactors
     if spec.cross:
-        base = jnp.concatenate([jnp.stack([jnp.ones_like(x), u, x, x * x, x**3], 1), cols[-1]], 1)
+        poly = [jnp.ones_like(x), u, *([x, x * x, x**3] if spec.head == "spline" else [])]
+        base = jnp.concatenate([jnp.stack(poly, 1), *cols[2:]], 1)
         d = _drivers(meta)
         out = (base[:, None, :] * d[None, :, None]).reshape(len(t), -1)
     else:

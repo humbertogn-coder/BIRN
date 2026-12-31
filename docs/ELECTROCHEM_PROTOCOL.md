@@ -79,6 +79,16 @@ mean; never averaged across chemistries. **C1:** the learned reactor bank is bet
 nonreactor comparator by at least 10 % in mean error and in at least 4 of 6 (NMC) or 3 of 4 (Li-S)
 test cells.
 
+## Amendments after validation, before any test prediction (2026-12-31)
+
+- **A1.** `E1_matched16` placed its spline knots on nominal throughput, while H1's reactor states
+  run on the inventory-scaled clock. The control was handicapped. It is replaced by
+  `E1_matched16_scaled`, on the same clock. Validation of the old version: 22.40 mV.
+- **A2.** `spline_cross` (states x protocol) had no reactor counterpart. `BIRN_cross` and
+  `BIRN_cross_inventory` give the reactor states the same interactions, with the same grids.
+- **Check.** The last sample of each trace is taken at the voltage cutoff, off the 30 s grid. A
+  recurrent model could detect it. All models are therefore also scored without the last sample.
+
 ## 6. Exclusions
 
 No voltage model for Li-S, no temperature or rate extrapolation, no plating efficiency, no PINN

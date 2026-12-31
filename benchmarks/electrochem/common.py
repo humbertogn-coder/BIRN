@@ -53,6 +53,9 @@ REACTOR = {
     "E2_depletion": Z("e0", kinetics="learned", inventory=True, depletion=True),
     "H_learned": Z("e0", BCS, True, "learned"),
     "H1_inventory": Z("e0", BCS, True, "learned", True),
+    # amendment A2: reactor counterparts of spline_cross
+    "BIRN_cross": Z("basic", BCS, True, cross=True),
+    "BIRN_cross_inventory": Z("basic", BCS, True, inventory=True, cross=True),
 }
 NONREACTOR = {
     "linear_tuned": Z(),
@@ -62,7 +65,7 @@ NONREACTOR = {
     "E0_matched18": Z("e0", kinetics="fixed", knots=18),
 }
 # control for H1 only: it contains the inventory reactor, so it is not a nonreactor comparator
-CONTROL = {"E1_matched16": Z("e0", kinetics="learned", inventory=True, knots=16)}
+CONTROL = {"E1_matched16_scaled": Z("e0", kinetics="learned", inventory=True, knots=16)}
 TUNED = REACTOR | NONREACTOR | CONTROL
 NEURAL = {f"{k}{h}": (k, h) for k, h in CFG["neural"]["nets"]}
 
