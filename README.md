@@ -1,115 +1,121 @@
-# BIRN — Bio-Inspired Reactor Networks
+# BIRN
 
-Differentiable compartmental chemical reaction networks for scientific machine learning and
-dynamical systems. **Private research prototype (pre-alpha).** Nothing here demonstrates
-that the method works; see `docs/STATUS.md` for what has actually been implemented and
-measured.
+BIRN is a Python toolkit for asking precise questions about small networks of reactor models. You can
+build a network, change one part, run it, check the numbers and compare it with simple controls. It
+runs offline on a laptop CPU.
 
-## Status
+In our own experiments, conventional models often matched or exceeded reactor-based predictors
+([evidence](docs/EVIDENCE.md)). Use BIRN to understand how reaction, transport and residence time
+shape a response, not because a reactor network is expected to predict better.
 
-Phase 3c completed (2026-12-09). Implemented and tested on CPU/float64:
+**Status:** local release candidate `0.1.0rc1`. Private, not published, no licence yet.
 
-- reaction networks with integer stoichiometry, catalysts and conservation laws
-- elementary mass-action kinetics with positive parameterization
-- batch reactors, constant-volume CSTRs and networks of compartments with passive
-  (membrane) and directed transport, unequal volumes, open-system accounting
-- fixed-step RK4 and Diffrax adaptive solvers, differentiable end to end with `jax.grad`
-- trainable static and sequence reactor models, training loop, synthetic tasks and
-  baselines (`birn.network`, `birn.training`, `birn.tasks`, `birn.baselines`)
+## One question, answered
 
-Results so far (`docs/STATUS.md`): with standard gradient training BIRN was weak
-(Phases 2–3). Training the kinetics by gradient while solving the linear readout in closed
-form (variable projection) fixed most of that, but the same procedure improves neural
-baselines too. Under identical training (Phase 3c), BIRN matches a Neural ODE and slightly
-beats a small MLP on Friedman #1 (all near the noise ceiling), beats a parameter-matched
-GRU-4 on NARMA-10, and is more than 10× less accurate than a GRU-16 there. BIRN is a valid
-but not superior generic learner; its case rests on physical structure (BIRN-Physics).
-
-First real-data benchmark (23 public lithium-metal cells): a mechanism-structured
-BIRN-Physics fade model was not distinguishable from the best simple or neural baseline in
-any setting; no model anticipated the capacity knee of an unseen cell design.
-
-Forecasting on a synthetic PyBaMM fleet (`forecast-v1`): hybrid physics–ML models
-(universal differential equations) match the best neural forecasters with 149 training cells,
-are about a third more accurate with 37 cells and about 13 % more accurate out of range;
-nothing anticipates a capacity collapse that is absent from the training data and from the
-physics. A follow-up (`forecast-v2`) confirmed on fresh cells that an ensemble of hybrid
-models and a GRU forecasts about 18 % better in range than the best single model (mostly
-from ensembling), that the hybrids' data efficiency replicates, and that no architecture
-helps against the capacity collapses seen out of range.
-
-Not implemented yet: estimator-style API. See `docs/ROADMAP.md`.
-
-## Example
+*Two tanks receive the same short pulse. Which one reacts faster, and which one remembers it longer?*
 
 ```python
 import jax
-jax.config.update("jax_enable_x64", True)
-import jax.numpy as jnp
-import birn
-from birn import motifs, topology
+jax.config.update("jax_enable_x64", True)  # float64; BIRN never changes this for you
 
-network = birn.CompartmentNetwork(
-    motifs.memory_motif(), n_compartments=3, volumes=[1.0, 2.0, 0.5],
-    passive_edges=topology.ring(3),
-)
-params = birn.NetworkParameters(
-    rate_constants=jnp.array([2.0, 1.0, 0.2, 0.1, 3.0, 0.5]),
-    passive_conductance=0.3,
-)
-c0 = jnp.zeros((3, 4)).at[0, 0].set(1.0)
-traj = birn.simulate(network, params, c0, jnp.linspace(0.0, 10.0, 101))
-print(birn.conservation_residual(traj, jnp.ones(4)))  # round-off level
+from birn import lab
+
+spec = lab.example("two_tanks")            # residence times 1 and 4
+pulse = {"pulse": [1.0, 1.0, 0.0, 0.0]}
+run = lab.run(spec, inputs=pulse, dt=1.0)
+print(run.summary())
+print(run.outputs["memory"].round(3))
 ```
 
-Reference checks (analytic errors, convergence, conservation, gradients):
-
-```bash
-python examples/phase1_reference_checks.py   # writes artifacts/phase1/
+```text
+signal run: ok
+4 interval ends, last 4 (dimensionless), float64
+output memory, last row: fast.out=0.11702, slow.out=0.238651
+[[0.632 0.221]
+ [0.865 0.393]
+ [0.318 0.306]
+ [0.117 0.239]]
 ```
 
-## Install (CPU)
+The fast tank fills more during the pulse. The slow one keeps more at the end. Now give both tanks the
+same residence time. The columns must coincide, and the original network stays as it was:
 
-Windows, Anaconda Prompt, from the repository root:
+```python
+edited = spec.replace("nodes.slow.params.rate", 1.0)
+same = lab.run(edited, inputs=pulse, dt=1.0).outputs["memory"]
+assert (same[:, 0] == same[:, 1]).all() and edited != spec
+```
+
+Mistakes are explained, and a batch keeps the cases that did not work:
+
+```python
+batch = lab.run_batch(
+    {
+        "exchange": lab.example("exchange_pair"),
+        "open_tank": lab.example("reacting_cstr"),
+        "mistake": lab.example_mapping("invalid_negative_volume"),
+    },
+    ts=[0.0, 1.0, 5.0],
+)
+print(batch.summary())
+```
+
+```text
+3 attempted, 2 successful, 0 failed, 1 invalid
+  exchange: ok
+  open_tank: ok
+  mistake: invalid: nodes.left.volume: got -1.0; expected a finite number > 0.
+```
+
+## Install
+
+Python 3.12 or later. From the repository root, in Anaconda Prompt or a shell:
 
 ```bat
-conda env create -f environment.yml
-conda activate birn
+conda env create -n birn-library -f environment.yml
+conda activate birn-library
 python -m pip install -e ".[dev]"
-python -m pytest -q
+python examples/library/01_pulse.py
 ```
 
-Python >= 3.12 is required (JAX 0.12). See `docs/DECISIONS.md` D-0003.
+## What it does
+
+| You want to | Use |
+|---|---|
+| Move and convert matter between well-mixed vessels, with audited balances | physical graphs |
+| Study memory: tanks, cascades, delays, saturation, mixing | signal graphs |
+| Change a network without touching library code | `spec.replace`, `lab.from_dict`, JSON files |
+| Fit a linear readout for several targets on a fixed network | `lab.fit`, `lab.evaluate` |
+| Compare with delays, the current input and the mean | `lab.compare` |
+| Keep a record that can be reloaded | `run.export`, `model.export`, `lab.load_model` |
+
+Six [lessons](examples/library) take about half a minute in total. Each one has an equation, an independent
+check, one thing to change and a note on what it does not show.
+
+## What it does not do
+
+- Train the parameters of a graph. `lab.fit` only solves a linear readout. (The research modules
+  contain trainable models with a lower-level interface.)
+- Signal feedback loops, time-dependent feeds, changing volumes, temperature, or plug-flow equations.
+- Infer mechanisms or predict batteries.
+
+Details: [limitations](docs/LIMITATIONS.md).
 
 ## Documentation
 
-- `docs/PROJECT_MASTER.md` — scientific and engineering specification (internal)
-- `docs/STATUS.md` — current state, measured results, open risks
-- `docs/MATHEMATICS.md` — equations as implemented, sign conventions, invariants
-- `docs/ROADMAP.md` — phases and acceptance gates
-- `docs/DECISIONS.md` — decision log
-- `docs/LITERATURE.md` — prior-art matrix (second-hand search results; not yet checked at source)
-- `docs/BIRN_PLANT_RESEARCH_AND_IMPLEMENTATION.md` — specification of the process-network extension
-- `docs/PLANT_PROTOCOL.md` — conventions, numerical gates and frozen experiment definitions of that extension
-- `docs/PLANT_RESULTS.md` — results of its Phases 2 and 3 (pre-registered outcome: not supported)
-- `docs/AGING_PROTOCOL.md` — synthetic ageing study: physics knowledge vs scarce data, extrapolation, mechanisms
-- `docs/AGING_RESULTS.md` — its results (correct rate laws help; BIRN-Physics only partly)
-- `docs/INTERROGATION_PROTOCOL.md` — batch design of ageing experiments to identify mechanisms on virtual batteries
-- `docs/INTERROGATION_RESULTS.md` — its results (large gain with correct models, none under mis-specification)
-- `docs/CRITICISM_PROTOCOL.md` — detecting missing ageing mechanisms on PyBaMM virtual batteries
-- `docs/CRITICISM_RESULTS.md` — its results (temperature variation within a cell is what detects them)
-- `docs/HYBRID_PROTOCOL.md` — chemical-kinetics layers inside conventional neural networks
-- `docs/HYBRID_RESULTS.md` — its results (no advantage over rational, polynomial and multiplicative controls)
-- `docs/FORECAST_PROTOCOL.md` — forecasting ageing of a PyBaMM fleet with hybrid physics–ML and exotic architectures
-- `docs/FORECAST_RESULTS.md` — its results (hybrids win with scarce data and out of range, not with ample data in range)
-- `docs/FORECAST_V2_PROTOCOL.md` — improving those forecasts, with confirmation on fresh cells
-- `docs/FORECAST_V2_RESULTS.md` — its results (an ensemble of hybrids and a GRU is best in range; no out-of-range gain)
-- `docs/PHYSARUM_PROTOCOL.md`, `docs/PHYSARUM_MATHEMATICS.md`, `docs/PHYSARUM_LITERATURE.md` — adaptive transport networks
-- `docs/PHYSARUM_RESULTS.md` — results (structural memory is real, no advantage over fast weights)
-- `docs/SELF_REPAIR_*.md` — structural damage and recovery (protocol, mathematics, results, limitations, next steps)
-- `docs/ELECTROCHEM_*.md` — reactor models on measured Li metal-NMC811 and Li-S cells (protocol, models, results)
-- `AGENTS.md` — instructions for AI coding agents
+[Quickstart](docs/QUICKSTART.md) ·
+[Concepts](docs/CONCEPTS.md) ·
+[Architectures](docs/ARCHITECTURES.md) ·
+[Mathematics](docs/MATHEMATICS.md) ·
+[API](docs/API.md) ·
+[Validation](docs/VALIDATION.md) ·
+[Evidence](docs/EVIDENCE.md) ·
+[Extending](docs/EXTENDING.md) ·
+[Troubleshooting](docs/TROUBLESHOOTING.md) ·
+[Contributing](CONTRIBUTING.md) ·
+[Changelog](CHANGELOG.md) ·
+[Research record](docs/RESEARCH_INDEX.md)
 
 ## Licence and citation
 
-Not yet decided. All rights reserved until the researchers approve a licence.
+Not decided. All rights reserved until the maintainer approves a licence.

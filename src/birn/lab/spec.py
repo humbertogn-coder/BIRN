@@ -137,7 +137,7 @@ class Spec:
                 issue = Issue(path, key, f"an existing field (step {depth + 1})", fix)
                 raise SpecError([issue])
             if depth == len(keys) - 1:
-                target[key] = plain(value, path)
+                target[key] = value
                 break
             if key not in options:
                 target[key] = copy.deepcopy(reference[key])

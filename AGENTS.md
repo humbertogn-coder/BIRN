@@ -4,6 +4,9 @@ Read `docs/PROJECT_MASTER.md` completely before changing anything. It is the sci
 specification; this file is the short operational summary. Then read `docs/STATUS.md`
 (where the project stands) and `docs/DECISIONS.md` (why things are the way they are).
 
+Since 2027-01-01 the project maintains a library (D-0057): start at `README.md` and
+`docs/LIBRARY_STATUS.md`. Research modules and frozen protocols are preserved, not extended.
+
 ## Communication
 
 - Talk to the project lead (Carlos) in **Spanish**; explain computer-science concepts in
@@ -55,6 +58,8 @@ specification; this file is the short operational summary. Then read `docs/STATU
 python -m pip install -e ".[dev]"
 python -m pytest -q
 python -m ruff check .
+python -m pytest -q tests/library               # library layer, about 1.5 min
+python scripts/library_smoke.py                 # the six lessons, outside the checkout
 python examples/phase1_reference_checks.py   # writes artifacts/phase1/
 python benchmarks/synthetic/phase2_pilot.py --part static     # ~30 min on 1 CPU core
 python benchmarks/synthetic/phase2_pilot.py --part sequence   # ~60 min on 1 CPU core
@@ -67,6 +72,8 @@ experiment ID instead (`docs/BENCHMARK_PROTOCOL.md`).
 
 ## Map
 
+- `src/birn/lab/` — library layer: `validate.py` (one validator), `spec.py`, `kinds.py` (unit registry), `signal.py`, `physical.py`, `result.py`, `learn.py`, `data.py`, `examples/*.json`
+- `examples/library/`, `tests/library/`, `configs/library/`, `scripts/library_smoke.py` — lessons, tests, frozen teaching protocol, installation check
 - `src/birn/stoichiometry.py` — reaction networks, stoichiometric matrix, conservation laws
 - `src/birn/kinetics.py` — mass-action rates, positive parameterizations
 - `src/birn/transport.py` — passive and directed inter-compartment fluxes

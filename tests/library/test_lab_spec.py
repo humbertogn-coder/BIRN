@@ -93,6 +93,8 @@ def test_replace_reports_the_wrong_step_and_suggests():
         spec.replace("nodes.slow.params.rat", 1.0)
     with pytest.raises(lab.SpecError, match="single value"):
         spec.replace("nodes.slow.params.rate.x", 1.0)
+    with pytest.raises(lab.SpecError, match="not JSON-compatible"):
+        spec.replace("nodes.slow.params.rate", object())
     with pytest.raises(lab.SpecError, match="a path such as"):
         spec.replace("nodes..rate", 1.0)
     pair = lab.example("exchange_pair")

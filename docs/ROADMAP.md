@@ -90,7 +90,9 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 
 ## Phase 6 — Library and dissemination
 
-- [ ] Stable API, docs, examples, releases, paper outline; coauthor/IP/licence approval
+- [x] Local candidate 0.1.0rc1: `birn.lab`, lessons 1–6, documentation, wheel (D-0057, D-0058)
+- [ ] Confirmation on Windows; licence, authorship and publication decisions (`docs/RELEASE_CHECKLIST.md`)
+- [ ] Optional, one at a time: lesson 7 (identifiability), trainable graph parameters with lesson 8
 
 ## Phase 7 — Optional future research
 

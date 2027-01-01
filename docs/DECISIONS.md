@@ -952,3 +952,25 @@ family, dataset or dependency. Public release, licence and authorship remain Car
 keeping is a tested way to build, change and check them next to simple controls.
 
 **Baseline.** 394 tests passed and lint was clean before any edit.
+
+## D-0058 — Design of `birn.lab` 0.1.0rc1 (2027-01-01, active)
+
+**Decision.** One new subpackage, `birn.lab`, over the unchanged core. Choices that the brief left open:
+
+- **Signal loops are rejected**, with the cycle in the message. Delay-buffer feedback is not implemented.
+- **Optional defaults are filled in a resolved copy.** The hash and equality use that copy; `to_dict()`
+  returns what the user wrote.
+- **Joining signals** uses numbered ports (`in1`, `in2`, ...) so that the order is explicit in the edge.
+- **Mixer weights may be signed.** `birn.plant.mix_signals` (softmax) is not used in graphs because exact
+  weights 0 and 1 are required.
+- **Serial tanks** in a graph are a discrete composition; `describe()` says so and points to `cascade`.
+- **float32** is allowed, announced in every summary, and gets looser default solver tolerances.
+- **A solver that gives up** returns `status="failed"` instead of raising; invalid arguments raise.
+- **Exports hold a hash of the inputs, not their values.**
+- **`trainable` is checked and displayed only.** No graph parameter is fitted in this release (M5).
+- **Lessons 7 and 8** of the brief (identifiability, trained dynamics) are pending.
+- **Version** `0.1.0rc1`, still `Private :: Do Not Upload`. The source archive leaves out internal documents.
+
+**Protocol.** `library-pulse-v1` was committed in `e606120` before its only run.
+
+**Rationale.** Smallest interface that lets a new user change a network, see what changed and check it.
