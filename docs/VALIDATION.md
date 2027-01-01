@@ -60,7 +60,14 @@ Linux x86_64, 2 CPU cores, no GPU, JAX 0.12.1, 2027-01-01. Every command ended w
 | `python -m ruff check .` | final commit | all checks passed |
 | `python -m build`, `twine check --strict` | Python 3.13 | wheel and source archive pass |
 | `pip check`, `library_smoke.py --installed` | wheel in a clean environment, Python 3.12 and 3.13 | no broken requirement, 6 of 6 lessons, about 20 s |
-| `pytest tests/library` from the unpacked source archive | same two environments | WHEELCOUNT |
+| `pytest tests/library` from the unpacked source archive | same two environments | 158 passed, 12 skipped (links to documents outside the archive) in each |
+
+Archives, SHA-256:
+
+```text
+11ea90d461d325bcc0dd5642880801757764be7d560fb3b5a06a5a9c7288960b  birn-0.1.0rc1-py3-none-any.whl
+ffb3608757e2cee398f50d1fdee88df281bb5071ff1d60aa44c5c7e1d93eb626  birn-0.1.0rc1.tar.gz
+```
 
 After `a2f5688` only the export summary, its tests and documents changed, so the full suite was not
 repeated; the library tests were. The lessons also run with a strict Windows code page (`cp1252`) for
