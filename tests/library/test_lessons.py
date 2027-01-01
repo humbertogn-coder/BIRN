@@ -34,3 +34,29 @@ def test_03_exchange(lesson, tmp_path):
     np.testing.assert_allclose(concentrations[-1], 1 / 3, atol=1e-5)
     equal = lesson("03_exchange").main(right_volume=1.0)
     np.testing.assert_allclose(equal[-1], 0.5, atol=1e-5)
+
+
+def test_04_cascade(lesson, tmp_path):
+    table = lesson("04_cascade").main(out=tmp_path)
+    spread = [table[name]["variance"] for name in ("1 tank", "4 tanks", "16 tanks")]
+    np.testing.assert_allclose(spread, [16.0, 4.0, 1.0], rtol=1e-3)
+    np.testing.assert_allclose([row["mean"] for row in table.values()], 4.0, rtol=1e-3)
+    assert table["exact delay"]["peak_share"] == 1.0
+    assert (tmp_path / "04_cascade.csv").exists()
+
+
+def test_05_edit_graph(lesson, tmp_path, capsys):
+    module = lesson("05_edit_graph")
+    result = module.main(out=tmp_path)
+    assert np.argmax(result["after"][:, 1]) > np.argmax(result["before"][:, 1])
+    assert "Did you mean 'slow'" in capsys.readouterr().out
+    assert (tmp_path / "05_after" / "config.json").exists()
+    same = module.main(stages=1)
+    np.testing.assert_allclose(same["after"], same["before"], atol=PLANT_EXACT_ATOL, rtol=0)
+
+
+def test_06_fit_memory(lesson, tmp_path):
+    comparison = lesson("06_fit_memory").main(out=tmp_path)
+    assert all(row["status"] == "ok" for row in comparison.rows) and len(comparison.rows) == 6
+    assert (tmp_path / "06_comparison" / "comparison.csv").exists()
+    lesson("06_fit_memory").main(slow_rate=0.5)

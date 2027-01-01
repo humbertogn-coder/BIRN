@@ -338,7 +338,7 @@ class FittedModel:
                     raise LabError("predictions and targets must list the same episodes")
                 for table, value, mask in zip(tables, targets.values, targets.masks, strict=True):
                     table |= {"target": value, "scored": mask.astype(float)}
-                columns |= dict.fromkeys(("target", "scored"), list(targets.names))
+                columns |= {name: list(targets.names) for name in ("target", "scored")}
             episodes = zip(predictions.ids, predictions.times, tables, strict=True)
             write_outputs(folder / "outputs.csv", episodes, columns)
         return folder

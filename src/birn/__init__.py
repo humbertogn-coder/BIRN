@@ -22,7 +22,7 @@ from birn.reactors import (
 from birn.solvers import SolverConfig, solve
 from birn.stoichiometry import ReactionNetwork, conservation_laws, is_conserved
 
-__version__ = "0.0.1.dev0"
+__version__ = "0.1.0rc1"
 
 __all__ = [
     "AccountingState",
