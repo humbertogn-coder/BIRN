@@ -49,8 +49,9 @@ Default solver: `tsit5` with `rtol=1e-8, atol=1e-10` in float64 and `1e-5, 1e-7`
 | `columns`, `config`, `manifest`, `spec` | labels, resolved settings, provenance, graph | same |
 
 `summary()` returns text. `export(path, *, overwrite=False)` writes `config.json`, `manifest.json`,
-`summary.json`, `outputs.csv`, `states.npz` and `architecture.mmd`. Input values are not exported, only
-their hash.
+`summary.json`, `outputs.csv`, `states.npz` and `architecture.mmd`. Inputs are identified by a hash and
+not written as such. Outputs and states may still reveal them: a delay stores past samples, and an
+output may list an input. Check before sharing an export made from private data.
 
 `run_batch({name: spec_or_mapping}, **run_arguments) -> BatchResult` has `rows`, `results` and
 `summary()`. Invalid and failed cases keep a row.

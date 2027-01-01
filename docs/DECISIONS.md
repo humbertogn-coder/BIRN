@@ -966,7 +966,7 @@ keeping is a tested way to build, change and check them next to simple controls.
 - **Serial tanks** in a graph are a discrete composition; `describe()` says so and points to `cascade`.
 - **float32** is allowed, announced in every summary, and gets looser default solver tolerances.
 - **A solver that gives up** returns `status="failed"` instead of raising; invalid arguments raise.
-- **Exports hold a hash of the inputs, not their values.**
+- **Exports identify inputs by a hash.** Outputs and states may still contain samples (delays).
 - **`trainable` is checked and displayed only.** No graph parameter is fitted in this release (M5).
 - **Lessons 7 and 8** of the brief (identifiability, trained dynamics) are pending.
 - **Version** `0.1.0rc1`, still `Private :: Do Not Upload`. The source archive leaves out internal documents.

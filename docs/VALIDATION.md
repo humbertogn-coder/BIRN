@@ -50,7 +50,24 @@ bank of the brief was not run because this release has no method for it.
 
 ## Runs
 
-Pending: filled after the run on the committed tree.
+Linux x86_64, 2 CPU cores, no GPU, JAX 0.12.1, 2027-01-01. Every command ended with exit code 0.
+
+| Command | Where | Result |
+|---|---|---|
+| `python -m pytest -q` | base `1bdb9be`, Python 3.13 | 394 passed, 429 s |
+| `python -m pytest -q` | commit `a2f5688`, Python 3.13 | 564 passed, 0 failed, 0 skipped, 512 s |
+| `python -m pytest -q tests/library` | final commit, Python 3.13 | 170 passed, 80 s |
+| `python -m ruff check .` | final commit | all checks passed |
+| `python -m build`, `twine check --strict` | Python 3.13 | wheel and source archive pass |
+| `pip check`, `library_smoke.py --installed` | wheel in a clean environment, Python 3.12 and 3.13 | no broken requirement, 6 of 6 lessons, about 20 s |
+| `pytest tests/library` from the unpacked source archive | same two environments | WHEELCOUNT |
+
+After `a2f5688` only the export summary, its tests and documents changed, so the full suite was not
+repeated; the library tests were. The lessons also run with a strict Windows code page (`cp1252`) for
+their printed output, which is not a test on Windows.
+
+**Not verified:** this version on Windows. The numerical core passed its Phase 1 tests on native Windows 11
+with Python 3.12 in December 2026 (`docs/STATUS.md`). The Windows jobs of the CI workflow have not run.
 
 ## Repeat it on Windows
 

@@ -130,7 +130,8 @@ class RunResult:
             lines.append(f"failure: {d['failure']}")
         unit = self.spec.resolved()["units"]["time"]
         kind = "interval ends" if signal else "saved times, initial state included"
-        lines.append(f"{len(self.time)} {kind}, last {self.time[-1]:g} ({unit}), {precision()}")
+        lines.append(f"{len(self.time)} {kind}, last {self.time[-1]:g} ({unit})")
+        lines[-1] += f", {self.manifest['precision']}"
         for name, columns in self.columns.items():
             last = ", ".join(
                 f"{label}={value:.6g}"
@@ -152,7 +153,11 @@ class RunResult:
         return "\n".join(lines)
 
     def export(self, path: str | Path, *, overwrite: bool = False) -> Path:
-        """Write the run to a folder. Input values are not exported, only their hash."""
+        """Write the run to a folder.
+
+        The inputs are identified by a hash and not written as such. Outputs and states may still
+        reveal them: a delay stores past samples and an output may list an input.
+        """
         names = (
             "config.json",
             "manifest.json",
@@ -164,7 +169,11 @@ class RunResult:
         folder = claim_folder(path, names, overwrite)
         write_json(folder / "config.json", self.config)
         write_json(folder / "manifest.json", self.manifest)
-        ok = self.status == "ok"
+        why = None
+        if self.status != "ok":
+            why = "not computed because the run failed"
+        elif self.diagnostics.get("invariant_drift", 0.0) is None:
+            why = "invariant_drift: an open graph, or one without conserved totals, has none"
         ranges = {
             f"{name}[{label}]": {"min": float(column.min()), "max": float(column.max())}
             for name, labels in self.columns.items()
@@ -177,7 +186,7 @@ class RunResult:
             "output_units": "mol/L" if self.spec.mode == "physical" else "feature, no unit",
             "output_ranges": ranges,
             "diagnostics": self.diagnostics,
-            "explanation_of_null": None if ok else "not computed because the run failed",
+            "explanation_of_null": why,
             "text": self.summary(),
         }
         write_json(folder / "summary.json", summary)

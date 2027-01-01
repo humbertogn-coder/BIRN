@@ -52,6 +52,14 @@ def test_manifest_has_provenance_and_no_private_information(tmp_path):
     assert other.manifest["run_sha256"] != manifest["run_sha256"]
 
 
+def test_null_diagnostics_are_explained(tmp_path):
+    for name, explained in (("reacting_cstr", True), ("exchange_pair", False)):
+        folder = lab.run(lab.example(name), ts=[0.0, 1.0]).export(tmp_path / name)
+        summary = json.loads((folder / "summary.json").read_text())
+        assert (summary["diagnostics"]["invariant_drift"] is None) is explained
+        assert (summary["explanation_of_null"] is not None) is explained
+
+
 def test_batch_counts_every_attempt():
     cases = {
         "pair": lab.example("exchange_pair"),
