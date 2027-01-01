@@ -937,3 +937,18 @@ removes 30 % of the error of E0. Kinetic constants are unidentifiable at a singl
 current reactor states are only a basis of functions of time.
 
 **Decision.** No more reactor compartments on these data. Not pushed; Carlos decides the next data.
+
+## D-0057 — From architecture research to library maintenance (2027-01-01, active)
+
+**Request (Carlos, 2027-01-01).** Consolidate BIRN into a small Python library, following his brief
+"Consolidating Bio-Inspired Reactor Networks into a Python library".
+
+**Decision.** Base `1bdb9be`, the descendant of every other branch (`docs/INTEGRATION_MAP.md`). New
+work on `feat/library-consolidation`. The numerical core is reused without changes. Research modules,
+protocols and results are preserved and stay off the quick-start path. No new research campaign, model
+family, dataset or dependency. Public release, licence and authorship remain Carlos's decisions.
+
+**Rationale.** The studies did not show a predictive advantage for reactor networks. What is worth
+keeping is a tested way to build, change and check them next to simple controls.
+
+**Baseline.** 394 tests passed and lint was clean before any edit.
