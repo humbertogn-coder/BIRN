@@ -11,8 +11,22 @@ balance. A *physical* graph moves and converts amounts of matter. See ``docs/QUI
 Importing this module does not change any JAX setting.
 """
 
+from birn.lab.data import dataset
 from birn.lab.errors import DomainError, Issue, LabError, SpecError
 from birn.lab.kinds import catalogue
+from birn.lab.learn import (
+    Case,
+    Comparison,
+    Dataset,
+    Episode,
+    Evaluation,
+    FittedModel,
+    Split,
+    compare,
+    evaluate,
+    fit,
+    load_model,
+)
 from birn.lab.result import BatchResult, RunResult, run, run_batch
 from birn.lab.spec import (
     Spec,
@@ -27,19 +41,31 @@ from birn.lab.spec import (
 
 __all__ = [
     "BatchResult",
+    "Case",
+    "Comparison",
+    "Dataset",
     "DomainError",
+    "Episode",
+    "Evaluation",
+    "FittedModel",
     "Issue",
     "LabError",
     "RunResult",
     "Spec",
     "SpecError",
+    "Split",
     "ValidationReport",
     "catalogue",
+    "compare",
+    "dataset",
+    "evaluate",
     "example",
     "example_mapping",
     "examples",
+    "fit",
     "from_dict",
     "load",
+    "load_model",
     "run",
     "run_batch",
     "validate",
