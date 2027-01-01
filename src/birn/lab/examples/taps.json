@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "mode": "signal",
+  "inputs": {"pulse": {"width": 1}},
+  "nodes": {
+    "lag1": {"kind": "delay", "params": {"lag": 1, "padding": 0.0}},
+    "lag2": {"kind": "delay", "params": {"lag": 2, "padding": 0.0}},
+    "lag3": {"kind": "delay", "params": {"lag": 3, "padding": 0.0}}
+  },
+  "edges": [
+    {"from": "input.pulse", "to": "lag1.in"},
+    {"from": "input.pulse", "to": "lag2.in"},
+    {"from": "input.pulse", "to": "lag3.in"}
+  ],
+  "outputs": {"taps": ["input.pulse", "lag1.out", "lag2.out", "lag3.out"]},
+  "trainable": []
+}

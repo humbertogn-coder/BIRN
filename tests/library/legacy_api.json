@@ -1,0 +1,177 @@
+{
+ "birn": [
+  "AccountingState",
+  "CompartmentNetwork",
+  "NetworkParameters",
+  "ReactionNetwork",
+  "SolverConfig",
+  "Trajectory",
+  "__version__",
+  "batch_reactor",
+  "conservation_laws",
+  "conservation_residual",
+  "cstr",
+  "inverse_positive",
+  "is_conserved",
+  "make_vector_field",
+  "mass_action_rates",
+  "moiety_totals",
+  "motifs",
+  "positive",
+  "simulate",
+  "solve",
+  "species_balance_residual",
+  "topology"
+ ],
+ "birn.plant": [
+  "PlantInfo",
+  "bounded_time_constant",
+  "cascade_matrices",
+  "cascade_rollout",
+  "cascade_transition",
+  "cstr_bank",
+  "cstr_step",
+  "delay_buffer_init",
+  "delay_buffer_push",
+  "delay_buffer_read",
+  "delay_line",
+  "erlang_rtd",
+  "erlang_step_response",
+  "gamma_memory_rollout",
+  "make_cascade",
+  "make_delay_bank",
+  "make_gamma_memory",
+  "make_hybrid",
+  "make_linear_plant",
+  "make_tank_bank",
+  "make_tapped_delay",
+  "mix_signals",
+  "mix_streams",
+  "reaction_cstr_field",
+  "reaction_cstr_rollout",
+  "second_order_batch",
+  "separate_species",
+  "split_stream",
+  "tanks_in_series_rates",
+  "weak_reaction_rollout"
+ ],
+ "birn.reactors": [
+  "AccountingState",
+  "CompartmentNetwork",
+  "NetworkParameters",
+  "RHSTerms",
+  "Trajectory",
+  "batch_reactor",
+  "conservation_residual",
+  "cstr",
+  "make_accounting_vector_field",
+  "make_vector_field",
+  "moiety_totals",
+  "rhs_terms",
+  "simulate",
+  "species_balance_residual"
+ ],
+ "birn.solvers": [
+  "SolveResult",
+  "SolverConfig",
+  "integrate_diffrax",
+  "integrate_rk4",
+  "rk4_step",
+  "solve"
+ ],
+ "birn.stoichiometry": [
+  "ReactionNetwork",
+  "conservation_laws",
+  "is_conserved"
+ ],
+ "birn.kinetics": [
+  "inverse_positive",
+  "mass_action_rates",
+  "positive"
+ ],
+ "birn.motifs": [
+  "bimolecular",
+  "first_order_decay",
+  "memory_motif",
+  "memory_motif_linear",
+  "random_conversion_network"
+ ],
+ "birn.topology": [
+  "bidirectional",
+  "chain",
+  "complete",
+  "no_edges",
+  "ring",
+  "star",
+  "validate_edges"
+ ],
+ "birn.transport": [
+  "directed_transport",
+  "passive_exchange"
+ ],
+ "birn.network": [
+  "SequenceReactorModel",
+  "StaticReactorModel",
+  "TRAINING_SOLVER",
+  "count_parameters",
+  "log_uniform"
+ ],
+ "birn.encoding": [
+  "MinMaxScaling",
+  "fit_min_max",
+  "split_signed"
+ ],
+ "birn.readout": [
+  "init_linear_readout",
+  "linear_readout",
+  "ridge_fit",
+  "ridge_predict"
+ ],
+ "birn.training": [
+  "FitResult",
+  "TrainingConfig",
+  "fit"
+ ],
+ "birn.metrics": [
+  "accuracy_from_logits",
+  "binary_cross_entropy_with_logits",
+  "mse",
+  "nrmse",
+  "r2_score",
+  "rmse"
+ ],
+ "birn.tasks": [
+  "delay_task",
+  "delayed_product",
+  "friedman1",
+  "multi_delay_task",
+  "narma10",
+  "xor_checkerboard"
+ ],
+ "birn.baselines": [
+  "GRUForecaster",
+  "GRURegressor",
+  "MLPFeatures",
+  "NeuralODESequence",
+  "NeuralODEStatic",
+  "esn_features",
+  "lag_product_features",
+  "lagged_inputs",
+  "make_gru",
+  "make_gru_forecaster",
+  "make_linear_ssm",
+  "make_mlp",
+  "make_mlp_features",
+  "make_neural_ode_sequence",
+  "make_neural_ode_static",
+  "split_module"
+ ],
+ "birn.equivalence": [
+  "to_monolithic"
+ ],
+ "birn.provenance": [
+  "git_revision",
+  "run_metadata",
+  "write_manifest"
+ ]
+}
