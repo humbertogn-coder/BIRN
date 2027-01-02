@@ -59,7 +59,7 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 python -m ruff check .
 python -m pytest -q tests/library               # library layer, about 1.5 min
-python scripts/library_smoke.py                 # the six lessons, outside the checkout
+python scripts/library_smoke.py                 # the seven lessons, outside the checkout
 python examples/phase1_reference_checks.py   # writes artifacts/phase1/
 python benchmarks/synthetic/phase2_pilot.py --part static     # ~30 min on 1 CPU core
 python benchmarks/synthetic/phase2_pilot.py --part sequence   # ~60 min on 1 CPU core

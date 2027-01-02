@@ -13,7 +13,7 @@ The candidate is local. Nothing was pushed, tagged or uploaded. The package keep
 
 ## Decisions for the maintainer
 
-- [ ] Confirm the candidate on Windows with the commands in `docs/VALIDATION.md`
+- [x] Library tests and lessons confirmed on Windows (2027-01-01). The built wheel was not tried there
 - [ ] Licence and copyright holder, including TAMU obligations
 - [ ] Authors and acknowledgements, confirmed with each person. Supervision is not authorship
 - [ ] Whether the public wheel keeps the research modules (`aging`, `criticism`, `interrogation`,

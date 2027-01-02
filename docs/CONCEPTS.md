@@ -42,8 +42,9 @@ plain delayed inputs.
 
 ## What a good fit does not prove
 
-- A fitted rate is not a measured rate. Different rates can give the same error, above all when the
-  input is constant.
+- A fitted rate is not a measured rate. A tank that has settled under a constant input gives the same
+  readings for every rate, so no amount of data fixes it. Lesson 7 shows how the input decides what
+  can be learned.
 - Matching a curve does not identify a mechanism.
 - Compartments with one shared chemistry are equivalent to one larger reaction network
   (`birn.equivalence`). They organize a model and do not enlarge what it can compute.

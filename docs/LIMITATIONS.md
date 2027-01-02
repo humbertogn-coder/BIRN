@@ -29,5 +29,6 @@
 
 **Platforms**
 
-- This version was tested on Linux x86_64 with Python 3.12 and 3.13. Windows was last verified on an
-  earlier version; see [validation](VALIDATION.md).
+- Tested on Linux x86_64 (Python 3.12 and 3.13) and on Windows (Python 3.12). On Windows the library tests
+  and the lessons were run from a checkout; the full research suite and the built wheel were not. See
+  [validation](VALIDATION.md). macOS was never tried.

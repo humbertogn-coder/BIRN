@@ -9,8 +9,8 @@ _Progress file of the consolidation (D-0057, D-0058). Base `1bdb9be`, branch
 | M1 Teach | done | lessons 1–3 on the existing functions |
 | M2 Edit | done | `birn.lab` graphs, validator, runs, exports; lessons 4 and 5 |
 | M3 Compare | done | readouts, controls, comparisons, reloadable models; `library-pulse-v1`; lesson 6 |
-| M4 Consolidate | done on Linux | documentation, wheel and source archive, clean installs on Python 3.12 and 3.13 |
-| M5 Optional | not started | see below |
+| M4 Consolidate | done | documentation, wheel and source archive, clean installs on Python 3.12 and 3.13; library tests confirmed on Windows |
+| M5 Optional | in progress | lesson 7 done (D-0059); trainable graph parameters not started |
 
 Commands, counts and platforms: `docs/VALIDATION.md`.
 
@@ -23,14 +23,14 @@ Commands, counts and platforms: `docs/VALIDATION.md`.
 
 ## Open
 
-- **Windows.** This version has not been run on Windows. Commands: `docs/VALIDATION.md`.
+- **Windows.** Still to run there: the built wheel, the full research suite and lesson 7.
 - **CI.** A wheel job for Linux and Windows was added to the workflow and has never run.
 - **Release decisions.** `docs/RELEASE_CHECKLIST.md`.
 - **Branch.** `feat/electrochem-reactors` and this branch are not on `origin`.
 
 ## Next step
 
-The maintainer confirms the candidate on Windows. Then, one at a time and only if wanted:
-
-1. Lesson 7: can a steady input identify a residence time? It needs loss profiles and no new method.
-2. Trainable graph parameters for tanks, with gradient tests and lesson 8.
+Trainable graph parameters, starting with the rate of a tank: a fit method behind the existing `trainable`
+entries, gradient tests, recovery of known rates, and lesson 8 (do trained time constants improve unseen
+predictions?). Lesson 7 sets the rule for it: report the interval of every fitted rate, and say when the
+input cannot determine it. Start only if the maintainer wants it.

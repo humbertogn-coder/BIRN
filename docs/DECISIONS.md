@@ -974,3 +974,15 @@ keeping is a tested way to build, change and check them next to simple controls.
 **Protocol.** `library-pulse-v1` was committed in `e606120` before its only run.
 
 **Rationale.** Smallest interface that lets a new user change a network, see what changed and check it.
+
+## D-0059 — Windows confirmation and lesson 7 (2027-01-01, active)
+
+**Windows.** Carlos ran the library tests (170 passed) and the six lessons on Windows from `036ed85`.
+
+**Lesson 7.** Three simulated experiments on one tank with the same number of readings. Settled under a
+constant input: every rate fits equally well. Constant input from an empty tank, and pulses: the rate is
+determined within about 8 % and 4 %. The lesson reports when an interval misses the true rate (one of its
+three noise seeds does) together with the coverage over 2000 repeats, instead of choosing another seed.
+
+**Choices.** Known noise and a likelihood-ratio interval, because they need no new library code. Version
+and archives of 0.1.0rc1 are unchanged.

@@ -73,8 +73,27 @@ After `a2f5688` only the export summary, its tests and documents changed, so the
 repeated; the library tests were. The lessons also run with a strict Windows code page (`cp1252`) for
 their printed output, which is not a test on Windows.
 
-**Not verified:** this version on Windows. The numerical core passed its Phase 1 tests on native Windows 11
-with Python 3.12 in December 2026 (`docs/STATUS.md`). The Windows jobs of the CI workflow have not run.
+### Windows
+
+Run by the maintainer on 2027-01-01 in a new conda environment, from a checkout of `036ed85`: win-64,
+Python 3.12, JAX 0.12.2, NumPy 2.6.0, SciPy 1.18.1. JAX and NumPy are newer than in the Linux runs.
+
+| Command | Result |
+|---|---|
+| `python -m pip install -e ".[dev]"` | installed |
+| `python -m pytest -q tests/library` | 170 passed, 184 s |
+| `python scripts/library_smoke.py` | 6 of 6 lessons, 5 to 9 s each |
+
+**Not verified on Windows:** the full suite of this version, lint, the built wheel and lesson 7. The CI
+workflow has not run.
+
+### After 0.1.0rc1
+
+Lesson 7 was added on 2027-01-01 (`examples/library/07_identifiability.py`). It changes no library code, so
+the archives above were not rebuilt. Its checks: predictions against a scalar recurrence (1e-9), a settled
+tank gives the same error for 1201 rates, interval width within 10 % of the closed form, and 95.4 % and
+94.8 % coverage in 2000 simulated repeats. Linux, Python 3.13: 171 library tests passed. The seven lessons also pass
+against the 0.1.0rc1 wheel on Python 3.12 and 3.13.
 
 ## Repeat it on Windows
 

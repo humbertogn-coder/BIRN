@@ -86,5 +86,5 @@ assert all(map(np.array_equal, reloaded.values, predictions.values))
 
 ## 7. Next
 
-Run the lessons, `python examples/library/01_pulse.py` to `06_fit_memory.py`. Add `--out results` to
+Run the lessons, `python examples/library/01_pulse.py` to `07_identifiability.py`. Add `--out results` to
 save tables and exports. Then read [Architectures](ARCHITECTURES.md) to build your own graph.

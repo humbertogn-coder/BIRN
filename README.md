@@ -89,7 +89,7 @@ python examples/library/01_pulse.py
 | Compare with delays, the current input and the mean | `lab.compare` |
 | Keep a record that can be reloaded | `run.export`, `model.export`, `lab.load_model` |
 
-Six [lessons](examples/library) take about half a minute in total. Each one has an equation, an independent
+Seven [lessons](examples/library) take about half a minute in total. Each one has an equation, an independent
 check, one thing to change and a note on what it does not show.
 
 ## What it does not do

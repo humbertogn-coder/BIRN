@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+import pytest
 
 from tolerances import ANALYTIC_ATOL, PLANT_EXACT_ATOL
 
@@ -60,3 +61,21 @@ def test_06_fit_memory(lesson, tmp_path):
     assert all(row["status"] == "ok" for row in comparison.rows) and len(comparison.rows) == 6
     assert (tmp_path / "06_comparison" / "comparison.csv").exists()
     lesson("06_fit_memory").main(slow_rate=0.5)
+
+
+def test_07_identifiability(lesson, tmp_path):
+    module = lesson("07_identifiability")
+    results = module.main(out=tmp_path)
+    assert all(row["interval"] == (None, None) for row in results["settled"])
+    for name in ("transient", "pulses"):
+        for row in results[name]:
+            low, high = row["interval"]
+            assert 0.2 < low < row["best"] < high < 0.3
+        assert abs(results["coverage"][name] - 0.95) < 0.02
+    # Near the optimum the interval is +/- 1.96 closed-form standard errors.
+    width = np.mean([np.subtract(*row["interval"][::-1]) for row in results["transient"]])
+    assert width == pytest.approx(2 * 1.96 * results["transient_standard_error"], rel=0.1)
+    assert min(results["pulse_rmse_of_equal_fits"]) > 0.1
+    assert (tmp_path / "07_identifiability.csv").exists()
+    fast = module.main(true_rate=5.0)  # settles before the first reading: no upper limit
+    assert all(row["interval"][1] is None for row in fast["transient"])

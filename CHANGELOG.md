@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Lesson 7: what a steady input can and cannot say about a residence time.
+
+### Verified
+
+- Windows with Python 3.12: library tests and lessons 1–6 (`docs/VALIDATION.md`).
+
 ## 0.1.0rc1 — 2027-01-01 (local candidate, not published)
 
 ### Added
