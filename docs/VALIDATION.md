@@ -98,7 +98,22 @@ The repeats satisfy the assumptions: right graph, independent errors. Real data 
 
 ## Runs of 0.1.0rc2
 
-Pending: filled after the run on the committed tree.
+Linux x86_64, 2 CPU cores, no GPU, JAX 0.12.1, 2027-01-01. Every command ended with exit code 0.
+
+| Command | Where | Result |
+|---|---|---|
+| `python -m pytest -q` | commit `be57b43`, Python 3.13 | 586 passed, 0 failed, 0 skipped, 596 s |
+| `python -m ruff check .` | commit `fe0ae5b` | all checks passed |
+| `python -m build`, `twine check --strict` | clean worktree at `fe0ae5b` | wheel and source archive pass |
+| `pip check`, `library_smoke.py --installed` | wheel in a clean environment, Python 3.12 and 3.13 | no broken requirement, 8 of 8 lessons, about 37 s |
+| `pytest tests/library` from the unpacked source archive | same two environments | 179 passed, 12 skipped (links to documents outside the archive) in each |
+
+Between `be57b43` and `fe0ae5b` only one docstring and two sentences of the documents changed.
+
+```text
+4c05fb31da957ec69e73a9bfadc8e7d577c7b7c8ca5dc79cf462e9b1a0e23858  birn-0.1.0rc2-py3-none-any.whl
+bd8b553db1d3f2fd1998cf51a2b1b2dac8ad2a19f60932184983f9460bcb7da2  birn-0.1.0rc2.tar.gz
+```
 
 ## Runs of 0.1.0rc1
 
