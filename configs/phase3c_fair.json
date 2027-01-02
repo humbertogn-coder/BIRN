@@ -1,0 +1,51 @@
+{
+  "experiment_id": "phase3c-fair-v1",
+  "description": "Fair re-comparison: every gradient-trained model (BIRN, MLP, GRU, Neural ODE) is trained with variable projection (closed-form ridge readout re-solved at every step, gradient only through the feature-generating parameters) and evaluated with the same closed-form readout procedure and a minimum ridge penalty. Same tasks, data, budgets and seeds as Phases 3 and 3b. Frozen before any test-set evaluation.",
+  "seeds": [0, 1, 2],
+  "learning_rate_grid": [0.01, 0.03, 0.1],
+  "learning_rate_selection": "lowest best validation value of the seed-0 run; seeds 1 and 2 reuse it",
+  "training": {"clip_norm": 1.0, "weight_decay": 0.0},
+  "readout": {
+    "function": "birn.readout.ridge_fit (standardized features, penalty lambda * n_rows)",
+    "lambda_in_loop": 1e-4,
+    "final_lambda_grid": [1e-5, 1e-4, 1e-3, 1e-2],
+    "final_selection": "lambda with the lowest validation error, readout fitted on the full training split",
+    "minimum_lambda_rationale": "phase3b showed solver-sensitive single predictions when the absolute ridge penalty was 1e-8 (D-0029)"
+  },
+  "reactor": {
+    "static_horizon": 5.0,
+    "sequence_interval": 1.0,
+    "check_solver": {"method": "tsit5", "rtol": 1e-9, "atol": 1e-11, "max_steps": 100000}
+  },
+  "static": {
+    "task": "friedman1",
+    "n_train": 512, "n_val": 256, "n_test": 2048,
+    "data_seeds": {"friedman1": {"train": 201, "val": 202, "test": 203}},
+    "steps": 1500, "batch_size": 128, "eval_every": 50,
+    "variants": {
+      "birn_n4": {"family": "birn", "n_compartments": 4, "topology": "default", "input_species": ["A"]},
+      "birn_n8_allinputs": {"family": "birn", "n_compartments": 8, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]},
+      "mlp16": {"family": "mlp", "width": 16},
+      "node16": {"family": "neural_ode", "state": 16, "width": 16}
+    }
+  },
+  "sequence": {
+    "task": "narma10",
+    "train_length": 4000, "val_length": 1000, "test_length": 2000,
+    "data_seeds": {"narma10": {"train": 401, "val": 402, "test": 403}},
+    "window": 80, "window_washout": 30, "window_stride": 10,
+    "eval_washout": 100,
+    "steps": 1200, "batch_size": 8, "eval_every": 100,
+    "variants": {
+      "birn_n4": {"family": "birn", "n_compartments": 4, "topology": "default", "input_species": ["A"]},
+      "birn_n8_allinputs": {"family": "birn", "n_compartments": 8, "topology": "default", "input_species": ["A", "M_fast", "M_slow", "P"]},
+      "gru4": {"family": "gru", "hidden": 4},
+      "gru16": {"family": "gru", "hidden": 16},
+      "node16": {"family": "neural_ode", "state": 16, "width": 16}
+    }
+  },
+  "readings": {
+    "main": "Under identical variable-projection training and readout, is BIRN clearly better / clearly worse / not distinguishable from each baseline? (clearly = difference of means > sum of seed SDs, n = 3; descriptive)",
+    "context": "Phase 3 (Adam readout) and Phase 3b results are shown for reference only"
+  }
+}

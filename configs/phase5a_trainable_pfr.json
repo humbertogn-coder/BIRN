@@ -1,0 +1,27 @@
+{
+  "experiment_id": "phase5a-trainable-pfr-v1",
+  "description": "Trainable tubular (tanks-in-series) reactor networks, motivated by explore-reactor-zoo-v1. All gradient-trained models use variable projection (closed-form ridge readout re-solved every step) with the Phase 3c readout procedure. Tasks: delay-10 (memory length) and NARMA-10. Frozen before any test-set evaluation; settings chosen a priori.",
+  "seeds": [0, 1, 2],
+  "learning_rate_grid": [0.01, 0.03, 0.1],
+  "learning_rate_selection": "lowest best validation value of the seed-0 run; seeds 1 and 2 reuse it",
+  "training": {"clip_norm": 1.0, "weight_decay": 0.0, "steps": 1200, "batch_size": 8, "eval_every": 100},
+  "readout": {"lambda_in_loop": 1e-4, "final_lambda_grid": [1e-5, 1e-4, 1e-3, 1e-2]},
+  "data": {
+    "train_length": 4000, "val_length": 1000, "test_length": 2000,
+    "window": 80, "window_washout": 30, "window_stride": 10, "eval_washout": 100,
+    "tasks": {
+      "delay10": {"generator": "delay", "delay": 10, "seeds": {"train": 301, "val": 302, "test": 303}},
+      "narma10": {"generator": "narma10", "seeds": {"train": 401, "val": 402, "test": 403}}
+    }
+  },
+  "models": {
+    "pfr_line": {"family": "pfr_line", "n_tanks": 32, "description": "inert tanks in series, feed at the inlet; trainable residence time per tank (floor 0.05), feed gain and bias; 32 features"},
+    "pfr_mixer": {"family": "pfr_mixer", "n_line": 14, "n_mixers": 6, "description": "inert line (trainable residence times) + mixer CSTRs fed with fresh A and a delayed side stream B drawn from a trainable soft mixture of line tanks; A + B -> P with trainable rate constants and mixer residence times; 32 features"},
+    "gru4": {"family": "gru", "hidden": 4},
+    "gru16": {"family": "gru", "hidden": 16},
+    "gru32": {"family": "gru", "hidden": 32}
+  },
+  "references_not_trained": ["last 32 inputs + ridge", "fixed random pfr_inert and esn from explore-reactor-zoo-v1"],
+  "check_solver": {"method": "tsit5", "rtol": 1e-9, "atol": 1e-11, "max_steps": 100000},
+  "readings": "For each tubular model and each GRU: clearly better / clearly worse / not distinguishable (difference of means vs sum of seed SDs, n = 3; descriptive). Also: does training the residence times improve on the fixed random line (0.611 on delay-10, 0.466 on NARMA-10)?"
+}

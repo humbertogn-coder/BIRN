@@ -1,0 +1,78 @@
+{
+  "experiment": "criticism-v1",
+  "description": "Model criticism for battery ageing on PyBaMM (DFN, OKane2022) virtual batteries. Protocol: docs/CRITICISM_PROTOCOL.md",
+  "worlds": {
+    "evaluation": {
+      "seed_base": 2026121300,
+      "types": [
+        [
+          "sei",
+          10
+        ],
+        [
+          "plating",
+          10
+        ],
+        [
+          "cracking",
+          10
+        ]
+      ]
+    },
+    "calibration": {
+      "seed_base": 99300,
+      "types": [
+        [
+          "sei",
+          4
+        ],
+        [
+          "plating",
+          4
+        ],
+        [
+          "cracking",
+          4
+        ],
+        [
+          "cracking_plating",
+          4
+        ],
+        [
+          "sei",
+          4
+        ]
+      ]
+    }
+  },
+  "strategies": [
+    "conventional",
+    "d_optimal",
+    "criticism"
+  ],
+  "conventional_matrix": [
+    4,
+    7,
+    1,
+    5
+  ],
+  "max_cells": 4,
+  "budgets": [
+    1,
+    2,
+    4
+  ],
+  "design": {
+    "prior_draws": 32,
+    "prior_seed": 2026121250
+  },
+  "noise_replicates": {
+    "calibration": 5,
+    "evaluation": 3
+  },
+  "fit": {
+    "starts": 3,
+    "max_steps": 300,
+    "relaxed_max_steps": 600
+  }
+}

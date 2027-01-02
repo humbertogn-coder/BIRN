@@ -1,0 +1,58 @@
+{
+  "experiment": "hybrid-v1",
+  "description": "BIRN-Hybrid first execution: chemical activation, interaction and residual layers vs conventional, rational, multiplicative and residual controls on synthetic problems. Protocol: docs/HYBRID_PROTOCOL.md",
+  "steps": 4000,
+  "learning_rates": [
+    0.001,
+    0.003,
+    0.01,
+    0.03
+  ],
+  "budgets": {
+    "M": 1200,
+    "S": 300
+  },
+  "pool": {
+    "train": 2000,
+    "val": 500,
+    "test_id": 2000,
+    "test_ood": 2000
+  },
+  "fractions": [
+    0.01,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "noise": {
+    "nominal": 0.05,
+    "high": 0.2
+  },
+  "calibration": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "data_seed_offset": 1000
+  },
+  "evaluation": {
+    "seeds": [
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "data_seed_offset": 2000
+  },
+  "compute_budget_cpu_hours": 4.0,
+  "learning_rates_initial": [
+    0.001,
+    0.003,
+    0.01
+  ],
+  "learning_rate_note": "grid extended to 0.03 during calibration: 0.01 (upper edge) was chosen in 245 of 390 cases with the initial grid"
+}

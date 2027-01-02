@@ -1,0 +1,75 @@
+{
+  "experiment_id": "phase3-comparison-v1",
+  "description": "Phase 3: when does compartmentalization help, and why was BIRN weak in Phase 2? Matched-budget trained comparisons on Friedman #1 and NARMA-10, a long-budget check, and a fixed-kinetics (reservoir) screening. Protocol in docs/BENCHMARK_PROTOCOL.md. Frozen before any test-set evaluation.",
+  "seeds": [0, 1, 2],
+  "learning_rate_grid": [0.03, 0.1],
+  "learning_rate_selection": "lowest best validation value of the seed-0 run; seeds 1 and 2 reuse it",
+  "training": {"clip_norm": 1.0, "weight_decay": 0.0},
+  "reactor": {
+    "static_horizon": 5.0,
+    "sequence_interval": 1.0,
+    "check_solver": {"method": "tsit5", "rtol": 1e-9, "atol": 1e-11, "max_steps": 100000}
+  },
+  "static": {
+    "task": "friedman1",
+    "n_train": 512, "n_val": 256, "n_test": 2048,
+    "data_seeds": {"friedman1": {"train": 201, "val": 202, "test": 203}},
+    "steps": 1500, "batch_size": 128, "eval_every": 50,
+    "ridge_alpha": 1.0, "logistic_C": 1.0,
+    "mlp": {"width": 16, "depth": 1}
+  },
+  "sequence": {
+    "task": "narma10",
+    "train_length": 4000, "val_length": 1000, "test_length": 2000,
+    "data_seeds": {"narma10": {"train": 401, "val": 402, "test": 403}},
+    "window": 80, "window_washout": 30, "window_stride": 10,
+    "eval_washout": 100,
+    "steps": 1200, "batch_size": 8, "eval_every": 100,
+    "ridge_lags": 10, "ridge_alpha": 1.0
+  },
+  "variants": {
+    "birn_n4": {"family": "birn", "n_compartments": 4, "topology": "default"},
+    "mono16": {"family": "monolithic", "n_species": 16, "n_catalytic": 4,
+               "n_conversions": {"static": 36, "sequence": 32}, "structure_seed": 0,
+               "input_species": ["X0", "X1", "X2", "X3"]},
+    "birn_n4_disconnected": {"family": "birn", "n_compartments": 4, "topology": "none"},
+    "birn_n1": {"family": "birn", "n_compartments": 1, "topology": "none"},
+    "birn_n8": {"family": "birn", "n_compartments": 8, "topology": "default"},
+    "birn_n4_scale4": {"family": "birn", "n_compartments": 4, "topology": "default", "input_scale": 4.0},
+    "node16": {"family": "neural_ode", "state": 16, "width": 16},
+    "mlp": {"family": "mlp", "only": "static"},
+    "gru4": {"family": "gru", "hidden": 4, "only": "sequence"},
+    "gru16": {"family": "gru", "hidden": 16, "only": "sequence"}
+  },
+  "topology_semantics": {
+    "static": "default = ring of passive membranes; chain/ring/complete = passive; none = no transport",
+    "sequence": "default = directed chain; chain/ring/complete = directed; none = parallel CSTRs; every compartment is a CSTR fed by the input"
+  },
+  "long_budget": {"variants": ["birn_n4"], "steps_factor": 2, "learning_rate": "as selected for the same variant in the main comparison"},
+  "reservoir": {
+    "description": "Fixed random kinetics, transport, flows and encoder at initialization; only a ridge readout on standardized concentrations is fitted (alpha chosen on validation).",
+    "ridge_alpha_grid": [1e-8, 1e-6, 1e-4, 1e-2, 1.0],
+    "seeds": [0, 1, 2],
+    "configs": {
+      "N1": {"n_compartments": 1, "topology": "none"},
+      "N4": {"n_compartments": 4, "topology": "default"},
+      "N8": {"n_compartments": 8, "topology": "default"},
+      "N16": {"n_compartments": 16, "topology": "default"},
+      "N32": {"n_compartments": 32, "topology": "default"},
+      "N8_none": {"n_compartments": 8, "topology": "none"},
+      "N8_chain": {"n_compartments": 8, "topology": "chain"},
+      "N8_ring": {"n_compartments": 8, "topology": "ring"},
+      "N8_complete": {"n_compartments": 8, "topology": "complete"},
+      "N8_rates_homogeneous": {"n_compartments": 8, "topology": "default", "rate_range": [1.0, 1.0]},
+      "N8_rates_wide": {"n_compartments": 8, "topology": "default", "rate_range": [0.01, 100.0]},
+      "N8_scale4": {"n_compartments": 8, "topology": "default", "input_scale": 4.0},
+      "N8_linear_motif": {"n_compartments": 8, "topology": "default", "motif": "memory_motif_linear"}
+    }
+  },
+  "readings": {
+    "compartmentalization_helps": "birn_n4 beats mono16, birn_n4_disconnected and birn_n1 by more than the sum of the two seed SDs (descriptive heuristic with n = 3; no significance claim)",
+    "concentration_scale_hypothesis": "birn_n4_scale4 beats birn_n4 on friedman1 by more than the sum of SDs",
+    "optimization_limited": "the 2x budget improves birn_n4 by more than the sum of SDs",
+    "chemistry_vs_generic_ode": "birn_n4 vs node16 at equal state dimension (16); parameter counts reported"
+  }
+}

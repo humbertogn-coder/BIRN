@@ -1,0 +1,45 @@
+{
+  "experiment_id": "phase2-pilot-v1",
+  "description": "Phase 2 pilot: can a fixed-topology BIRN learn a static nonlinear map and a temporal task better than trivial baselines? Protocol in docs/BENCHMARK_PROTOCOL.md. Frozen before any test-set evaluation.",
+  "seeds": [0, 1, 2],
+  "learning_rate_grid": [0.01, 0.03, 0.1],
+  "learning_rate_selection": "lowest best validation value of the seed-0 run; seeds 1 and 2 then use the selected rate",
+  "training": {"clip_norm": 1.0, "weight_decay": 0.0},
+  "reactor": {
+    "n_compartments": 4,
+    "motifs": {"birn": "memory_motif", "birn_linear": "memory_motif_linear"},
+    "static_topology": "ring, passive membranes, closed batch",
+    "static_horizon": 5.0,
+    "sequence_topology": "directed chain 0->1->2->3, every compartment a constant-volume CSTR fed by the input",
+    "sequence_interval": 1.0,
+    "training_solver": "tsit5 rtol 1e-6 atol 1e-8 max_steps 4096 (birn.network.TRAINING_SOLVER)",
+    "check_solver": {"method": "tsit5", "rtol": 1e-9, "atol": 1e-11, "max_steps": 100000}
+  },
+  "static": {
+    "tasks": ["xor", "friedman1"],
+    "models": ["birn", "birn_linear", "mlp"],
+    "n_train": 512, "n_val": 256, "n_test": 2048,
+    "data_seeds": {
+      "xor": {"train": 101, "val": 102, "test": 103},
+      "friedman1": {"train": 201, "val": 202, "test": 203}
+    },
+    "steps": 1500, "batch_size": 128, "eval_every": 50,
+    "mlp": {"width": 16, "depth": 1},
+    "logistic_C": 1.0, "ridge_alpha": 1.0
+  },
+  "sequence": {
+    "tasks": ["delay", "narma10"],
+    "models": ["birn", "birn_linear", "gru4", "gru16"],
+    "delay": 3,
+    "train_length": 4000, "val_length": 1000, "test_length": 2000,
+    "data_seeds": {
+      "delay": {"train": 301, "val": 302, "test": 303},
+      "narma10": {"train": 401, "val": 402, "test": 403}
+    },
+    "window": 80, "window_washout": 30, "window_stride": 10,
+    "eval_washout": 100,
+    "steps": 1200, "batch_size": 8, "eval_every": 100,
+    "ridge_lags": 10, "ridge_alpha": 1.0
+  },
+  "gate": "BIRN (nonlinear motif) beats the trivial baseline on the test set (mean over seeds) on at least one static nonlinear task (xor: accuracy > majority class; friedman1: R2 > 0) and at least one temporal task (NRMSE < mean predictor)."
+}

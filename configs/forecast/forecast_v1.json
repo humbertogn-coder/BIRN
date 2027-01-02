@@ -1,0 +1,13 @@
+{
+  "experiment": "forecast-v1",
+  "description": "Forecasting capacity fade of PyBaMM (DFN, OKane2022, all degradation mechanisms) cells from early cycles with hybrid and exotic architectures. Protocol: docs/FORECAST_PROTOCOL.md",
+  "splits": {
+    "train": {"kind": "id", "seed_base": 30000, "n": 150},
+    "val": {"kind": "id", "seed_base": 31000, "n": 30},
+    "test_id": {"kind": "id", "seed_base": 32000, "n": 50},
+    "test_ood": {"kind": "ood", "seed_base": 33000, "n": 30}
+  },
+  "generation_order": ["train", "val", "test_id", "test_ood"],
+  "early_cycles": 50,
+  "noise": {"capacity_ah": 0.0025, "inefficiency": 1e-5, "voltage_v": 0.001}
+}

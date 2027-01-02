@@ -1,0 +1,34 @@
+{
+  "experiment_id": "phase4b-sakuu-forecast-v1",
+  "description": "First real-data benchmark (Stanford/Sakuu Li-metal dataset, OSF 5DQWG; 23 cells, 4 groups). Forecast the capacity-retention trajectory (primary) and the smoothed coulombic inefficiency (secondary) of a held-out cell from its first K regular cycles. Target definitions follow the data audit (D-0031, approved 2026-12-09). Frozen before any held-out evaluation; hyperparameters fixed a priori (no tuning on held-out cells).",
+  "data": {
+    "table": "data/processed/sakuu_cycles.csv",
+    "regular_cycles": "cycle_index >= 2 (formation cycle excluded); regular cycle r = cycle_index - 1; rows with missing capacity dropped (only first/last cycles are affected)",
+    "max_cycles": 600,
+    "charge_rate": "nominal C-rate from the data article (Table 1 capacities): measured CC charge current / nominal capacity, snapped to 0.2, 0.33 or 0.5; model input j = rate / 0.2"
+  },
+  "targets": {
+    "retention": "100 * trailing 9-cycle median of Qd(r) / Qref, Qref = median Qd over regular cycles 1-5 (percent of initial capacity; causal smoothing)",
+    "inefficiency": "100 * (1 - sum Qd / sum Qc) over the trailing 20 regular cycles (percentage points; signed; defined for r >= 20)"
+  },
+  "observed_cycles": [50, 100],
+  "forecast_horizon_cap": 450,
+  "metric": "per-cell RMSE over forecast cycles K+1 .. min(last cycle, 450); macro average over held-out cells; also cycles K+1..250 (early) and 251..450 (late)",
+  "splits": {
+    "leave_one_cell_out": "23 folds; group mates of the held-out cell are in training (within-design)",
+    "leave_one_group_out": "4 folds; the whole design group is held out (unseen design)"
+  },
+  "models": {
+    "persistence": "mean of the last 10 observed values",
+    "linear": "least-squares line through the last 30 observed values, extrapolated",
+    "train_mean": "retention: observed level at K times the mean training ratio s(r)/s(K); inefficiency: observed level plus the mean training increment",
+    "ridge": {"features": "level (mean of last 10), slope over the last 30 and over all observed cycles, initial level, charge rate; standardized on training cells", "outputs": "change from the observed level at horizons every 10 cycles, one RidgeCV per horizon, linear interpolation in between", "alphas": [0.01, 0.1, 1.0, 10.0, 100.0], "min_cells_per_horizon": 5},
+    "gru": {"hidden": 8, "learning_rate": 0.01, "steps": 1500, "eval_every": 50, "clip_norm": 1.0, "weight_decay": 1e-4, "seeds": [0, 1], "inner_validation_cells": 4, "training": "autoregressive rollout with teacher forcing on the first K values, loss averaged over K = 50 and K = 100; best step by inner-validation rollout error"},
+    "birn_physics": {"model": "birn.physics.FullCellFadeModel", "steps": 800, "learning_rate": 0.03, "clip_norm": 1.0, "latent_prior": 0.1, "inner_steps": 200, "inner_learning_rate": 0.05, "trained_on": "retention only; inefficiency is derived as 100 * (A(r-20) - A(r)) / sum of A over the window plus a per-cell offset fitted on the observed cycles", "check_solver": {"method": "tsit5", "rtol": 1e-9, "atol": 1e-11, "max_steps": 100000}}
+  },
+  "statistics": {
+    "bootstrap": "cell-level, 5000 resamples, seed 0; 95% percentile intervals for the macro RMSE and for the paired difference BIRN-Physics minus best baseline",
+    "verdict": "better if the 95% interval of the paired difference is entirely below 0; worse if entirely above 0; otherwise not distinguishable"
+  },
+  "prior_art_note": "The dataset authors report an early capacity-fade trajectory prediction study on these cells (reference [6] of the data article, under review in 2025); results here are not compared with it."
+}

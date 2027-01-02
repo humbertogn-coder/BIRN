@@ -1,0 +1,334 @@
+{
+  "experiment_id": "aging-physics-v1",
+  "description": "Does physicochemical knowledge built into the architecture give a real advantage with scarce data, extrapolation, mechanism recovery and noise? Synthetic full-cell ageing data from known mechanisms (diffusion-limited SEI growth, lithium plating to dead lithium, electrolyte oxidation; lithium inventory balance). Task: given a cell's conditions and its first 60 of 600 cycles (noisy capacity and 1 - CE), forecast cycles 61-600. Seven models with matched information; see docs/AGING_PROTOCOL.md.",
+  "n_cycles": 600,
+  "context": 60,
+  "data_seed": 2026121100,
+  "calibration_data_seed": 99000,
+  "pools": {
+    "train": {
+      "temperature_c": [
+        [
+          15,
+          35
+        ]
+      ],
+      "charge_rate": [
+        0.3,
+        1.0
+      ],
+      "discharge_rate": [
+        0.5,
+        1.0
+      ],
+      "log_multiplier_sd": 0.2,
+      "n_cells": 100,
+      "seed_offset": 1
+    },
+    "val": {
+      "temperature_c": [
+        [
+          15,
+          35
+        ]
+      ],
+      "charge_rate": [
+        0.3,
+        1.0
+      ],
+      "discharge_rate": [
+        0.5,
+        1.0
+      ],
+      "log_multiplier_sd": 0.2,
+      "n_cells": 10,
+      "seed_offset": 2
+    }
+  },
+  "test_sets": {
+    "id": {
+      "temperature_c": [
+        [
+          15,
+          35
+        ]
+      ],
+      "charge_rate": [
+        0.3,
+        1.0
+      ],
+      "discharge_rate": [
+        0.5,
+        1.0
+      ],
+      "log_multiplier_sd": 0.2,
+      "n_cells": 20,
+      "seed_offset": 3,
+      "role": "in distribution"
+    },
+    "temperature": {
+      "temperature_c": [
+        [
+          0,
+          8
+        ],
+        [
+          42,
+          50
+        ]
+      ],
+      "charge_rate": [
+        0.3,
+        1.0
+      ],
+      "discharge_rate": [
+        0.5,
+        1.0
+      ],
+      "log_multiplier_sd": 0.2,
+      "n_cells": 20,
+      "seed_offset": 4,
+      "role": "extrapolation: unseen temperatures (training 15-35 C)"
+    },
+    "current": {
+      "temperature_c": [
+        [
+          20,
+          30
+        ]
+      ],
+      "charge_rate": [
+        1.4,
+        2.0
+      ],
+      "discharge_rate": [
+        0.5,
+        1.0
+      ],
+      "log_multiplier_sd": 0.2,
+      "n_cells": 20,
+      "seed_offset": 5,
+      "role": "extrapolation: unseen charge currents (training 0.3-1.0 C)"
+    },
+    "kinetics": {
+      "temperature_c": [
+        [
+          15,
+          35
+        ]
+      ],
+      "charge_rate": [
+        0.3,
+        1.0
+      ],
+      "discharge_rate": [
+        0.5,
+        1.0
+      ],
+      "log_multiplier_sd": 0.2,
+      "n_cells": 30,
+      "shifted_mechanism": [
+        0,
+        1,
+        2
+      ],
+      "shift_factor": 3.0,
+      "seed_offset": 6,
+      "role": "extrapolation: one rate constant x3 per group of 10 cells (training multipliers lognormal, sd 0.2)"
+    },
+    "unmodelled": {
+      "temperature_c": [
+        [
+          15,
+          35
+        ]
+      ],
+      "charge_rate": [
+        0.3,
+        1.0
+      ],
+      "discharge_rate": [
+        0.5,
+        1.0
+      ],
+      "log_multiplier_sd": 0.2,
+      "n_cells": 20,
+      "lam": [
+        0.25,
+        0.45
+      ],
+      "seed_offset": 7,
+      "role": "secondary: additional loss-of-active-material knee that no model contains"
+    }
+  },
+  "noise_levels": {
+    "low": {
+      "capacity": 0.001,
+      "inefficiency": 1e-05
+    },
+    "medium": {
+      "capacity": 0.003,
+      "inefficiency": 0.0001
+    },
+    "high": {
+      "capacity": 0.01,
+      "inefficiency": 0.001
+    }
+  },
+  "fractions": [
+    0.01,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "design": [
+    {
+      "noise": "medium",
+      "fractions": [
+        0.01,
+        0.05,
+        0.1,
+        0.25,
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "noise": "low",
+      "fractions": [
+        0.1
+      ]
+    },
+    {
+      "noise": "high",
+      "fractions": [
+        0.1
+      ]
+    }
+  ],
+  "replicates": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "seeds": {
+    "subset": 7000,
+    "noise": 5000,
+    "model": 0
+  },
+  "models": {
+    "birn_physics": {
+      "optimizer": "lbfgs",
+      "steps": 1500,
+      "eval_every": 150
+    },
+    "mechanistic": {
+      "optimizer": "lbfgs",
+      "steps": 1500,
+      "eval_every": 150
+    },
+    "semi_empirical": {
+      "optimizer": "lbfgs",
+      "steps": 1500,
+      "eval_every": 150
+    },
+    "pinn": {
+      "optimizer": "adam",
+      "steps": 3000,
+      "eval_every": 300,
+      "learning_rate": 0.001
+    },
+    "neural_ode": {
+      "optimizer": "adam",
+      "steps": 3000,
+      "eval_every": 300,
+      "learning_rate": 0.001
+    },
+    "gru": {
+      "optimizer": "adam",
+      "steps": 3000,
+      "eval_every": 300,
+      "learning_rate": 0.01
+    },
+    "lstm": {
+      "optimizer": "adam",
+      "steps": 3000,
+      "eval_every": 300,
+      "learning_rate": 0.001
+    }
+  },
+  "fit_defaults": {
+    "batch_size": 16,
+    "clip_norm": 1.0,
+    "context_steps": 300,
+    "context_lr": 0.05,
+    "pinn_adapt_steps": 400,
+    "pinn_adapt_lr": 0.001,
+    "pinn_weight": 1.0
+  },
+  "learning_rate_selection": {
+    "grid": [
+      0.0003,
+      0.001,
+      0.003,
+      0.01,
+      0.03
+    ],
+    "fraction": 0.25,
+    "noise": "medium",
+    "replicate": 0,
+    "data": "calibration_data_seed (separate cells)",
+    "rule": "lowest best validation forecast error; fixed for all fractions and noise levels",
+    "note": "The first grid {0.001, 0.003, 0.01} put the optimum at an edge for every Adam model, so it was extended on both sides before freezing.",
+    "selected": {
+      "pinn": 0.001,
+      "neural_ode": 0.001,
+      "gru": 0.01,
+      "lstm": 0.001
+    },
+    "validation_rmse_pp": {
+      "pinn": {
+        "0.0003": 0.909,
+        "0.001": 0.475,
+        "0.003": 0.503,
+        "0.01": 0.586,
+        "0.03": 0.495
+      },
+      "neural_ode": {
+        "0.0003": 1.382,
+        "0.001": 0.378,
+        "0.003": 0.387,
+        "0.01": 0.494,
+        "0.03": 0.465
+      },
+      "gru": {
+        "0.0003": 0.669,
+        "0.001": 0.699,
+        "0.003": 0.722,
+        "0.01": 0.411,
+        "0.03": 0.497
+      },
+      "lstm": {
+        "0.0003": 0.722,
+        "0.001": 0.709,
+        "0.003": 0.784,
+        "0.01": 0.802,
+        "0.03": 0.868
+      }
+    }
+  },
+  "oracle": {
+    "model": "mechanistic with the true global parameters",
+    "prior_sd": 0.2,
+    "role": "reference floor (true model, true population spread; latents fitted on the context like every latent model); not a competitor"
+  },
+  "budget": {
+    "wall_seconds_per_worker": 14400,
+    "workers": 2,
+    "estimate": "about 3 h of wall time with two single-threaded workers (calibration timings at 25 cells: closed-form physical models 14-25 s, Neural ODE 55 s, GRU 95 s, LSTM 115 s, PINN 150 s per training run)"
+  }
+}

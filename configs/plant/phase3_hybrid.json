@@ -1,0 +1,178 @@
+{
+  "experiment_id": "plant-phase3-hybrid-v1",
+  "description": "BIRN-Plant Phase 3 (confirmatory, primary outcome of the extension): hybrid plant model = learned delay taps + learned tank bank + reaction units (A + B <-> P in a mixed tank fed with two delayed copies of the input) with a linear readout, against explicit lag-product regression, delay + MLP, GRU, echo state network, the original BIRN and its own ablations. Five confirmatory model seeds that are not used for learning-rate selection. Frozen together with the Phase 2 configuration, before any test-set evaluation of either.",
+  "budget": {
+    "wall_seconds": 6300,
+    "note": "2 CPU cores, i.e. at most 3.5 CPU-hours including failed runs; the runner stops when exceeded"
+  },
+  "seeds": [
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "lr_selection_seed": 0,
+  "learning_rate_grid": [
+    0.01,
+    0.03,
+    0.1
+  ],
+  "learning_rate_selection": "lowest best validation value of the run with lr_selection_seed; the final seeds reuse that learning rate",
+  "training": {
+    "method": "variable projection (closed-form ridge readout re-solved every step), AdamW",
+    "clip_norm": 1.0,
+    "weight_decay": 0.0,
+    "steps": 1200,
+    "batch_size": 8,
+    "eval_every": 100
+  },
+  "readout": {
+    "function": "birn.readout.ridge_fit (standardized features, penalty lambda * n_rows)",
+    "lambda_in_loop": 0.0001,
+    "final_lambda_grid": [
+      1e-05,
+      0.0001,
+      0.001,
+      0.01
+    ],
+    "final_selection": "lambda with the lowest validation error; readout fitted on the training split only"
+  },
+  "max_delay": 30,
+  "check_solver": {
+    "method": "tsit5",
+    "rtol": 1e-09,
+    "atol": 1e-11,
+    "max_steps": 100000
+  },
+  "data": {
+    "train_length": 4000,
+    "val_length": 1000,
+    "test_length": 2000,
+    "window": 80,
+    "window_washout": 30,
+    "window_stride": 10,
+    "eval_washout": 100,
+    "tasks": {
+      "delayed_product": {
+        "generator": "delayed_product",
+        "delay": 5,
+        "seeds": {
+          "train": 1501,
+          "val": 1502,
+          "test": 1503
+        },
+        "calibration_seeds": {
+          "train": 9501,
+          "val": 9502,
+          "test": 9503
+        }
+      },
+      "narma10": {
+        "generator": "narma10",
+        "seeds": {
+          "train": 1401,
+          "val": 1402,
+          "test": 1403
+        },
+        "calibration_seeds": {
+          "train": 9401,
+          "val": 9402,
+          "test": 9403
+        },
+        "note": "same sequences as in plant-phase2-memory-v1; both configurations were frozen in the same commit"
+      }
+    }
+  },
+  "models": {
+    "plant_hybrid": {
+      "family": "hybrid",
+      "kind": "kinetic",
+      "n_taps": 12,
+      "n_tanks": 12,
+      "n_units": 8,
+      "note": "candidate; 32 features; reaction units integrated with the adaptive solver"
+    },
+    "plant_weak": {
+      "family": "hybrid",
+      "kind": "weak",
+      "n_taps": 12,
+      "n_tanks": 12,
+      "n_units": 8,
+      "note": "ablation: closed-form weak-reaction limit of the same units (no depletion, no reverse reaction)"
+    },
+    "plant_product": {
+      "family": "hybrid",
+      "kind": "product",
+      "n_taps": 12,
+      "n_tanks": 12,
+      "n_units": 8,
+      "note": "control: explicit product of the two taps, filtered by an exact tank"
+    },
+    "plant_linear": {
+      "family": "linear_plant",
+      "n_taps": 12,
+      "n_tanks": 12,
+      "n_stages": 8,
+      "note": "control: no interaction units (delay taps + tank bank + 8 tanks in series)"
+    },
+    "tapped_delay32": {
+      "family": "tapped_delay",
+      "k": 32,
+      "note": "linear reference"
+    },
+    "lag_product11": {
+      "family": "lag_product",
+      "lags": 11,
+      "note": "second-order Volterra regression on the last 11 inputs (77 features), readout only"
+    },
+    "delay_mlp": {
+      "family": "delay_mlp",
+      "lags": 12,
+      "width": 32,
+      "note": "last 12 inputs -> tanh layer of 32 -> linear readout"
+    },
+    "esn32": {
+      "family": "esn",
+      "units": 32
+    },
+    "gru16": {
+      "family": "gru",
+      "hidden": 16
+    },
+    "gru32": {
+      "family": "gru",
+      "hidden": 32
+    },
+    "birn_n4": {
+      "family": "birn",
+      "n_compartments": 4,
+      "topology": "default",
+      "input_species": [
+        "A"
+      ],
+      "reference_config": "configs/phase3c_fair.json",
+      "learning_rate": 0.1,
+      "note": "original BIRN of phase3c-fair-v1 (16 features); learning rate fixed a priori to the value selected there, to save compute"
+    }
+  },
+  "decision_rule": {
+    "candidate": "plant_hybrid",
+    "controls": [
+      "plant_product",
+      "plant_linear",
+      "tapped_delay32",
+      "lag_product11",
+      "delay_mlp",
+      "esn32",
+      "gru16",
+      "gru32",
+      "birn_n4"
+    ],
+    "relative_improvement": 0.1,
+    "comparable_margin": 0.1,
+    "cheaper_time_ratio": 0.5,
+    "text": "Per task, the strongest control is the control with the lowest mean test NRMSE. The extension is supported on a task if (a) the candidate's mean test NRMSE is at least 10 % below that of the strongest control and the candidate is better in every one of the five paired seeds, or (b) the candidate's mean is within 10 % of the strongest control and its mean training wall time is at most half of that control's. It is supported overall only if supported on both tasks. plant_weak is an ablation of the candidate and is reported, not used as a control."
+  },
+  "prior_expectation": "Stated before running: lag_product11 contains the exact target of the delayed-product task among its features, and GRU-16/32 reached 0.036/0.023 on NARMA-10 on the legacy sequence, where no reactor model came within a factor of ten. Support under this rule is unlikely."
+}

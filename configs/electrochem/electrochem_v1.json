@@ -1,0 +1,16 @@
+{
+  "experiment": "electrochem-v1",
+  "protocol": "docs/ELECTROCHEM_PROTOCOL.md",
+  "seeds": [0, 1, 2],
+  "steps": 400,
+  "lambda_grid": [1e-6, 1e-5, 1e-4, 1e-3, 1e-2],
+  "neural": {"nets": [["mlp", 4], ["mlp", 16], ["mlp2", 16], ["gru", 4], ["gru", 8]], "wd": [0.001, 0.1], "steps": 3000},
+  "voltage_success": {"relative_gain": 0.10, "min_cells": 4},
+  "capacity": {
+    "NMC": {"first": 2, "origin": 21},
+    "LiS": {"first": 71, "origin": 90},
+    "lambda_grid": [1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0],
+    "gru_steps": 400
+  },
+  "bootstrap": 10000
+}

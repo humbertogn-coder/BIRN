@@ -1,0 +1,72 @@
+{
+  "experiment": "forecast-v2",
+  "description": "Improving forecasts of the forecast-v1 PyBaMM fleet. Development on the v1 cells (train; val + test_id as in-range development; test_ood as out-of-range development); confirmation on fresh test cells generated with new seeds. Protocol: docs/FORECAST_V2_PROTOCOL.md",
+  "splits": {
+    "train": {
+      "kind": "id",
+      "seed_base": 30000,
+      "n": 150
+    },
+    "val": {
+      "kind": "id",
+      "seed_base": 31000,
+      "n": 30
+    },
+    "test_id": {
+      "kind": "id",
+      "seed_base": 32000,
+      "n": 50
+    },
+    "test_ood": {
+      "kind": "ood",
+      "seed_base": 33000,
+      "n": 30
+    },
+    "test2_id": {
+      "kind": "id",
+      "seed_base": 34000,
+      "n": 50
+    },
+    "test2_ood": {
+      "kind": "ood",
+      "seed_base": 35000,
+      "n": 30
+    }
+  },
+  "generation_order": [
+    "test2_id",
+    "test2_ood"
+  ],
+  "early_cycles": 50,
+  "noise": {
+    "capacity_ah": 0.0025,
+    "inefficiency": 1e-05,
+    "voltage_v": 0.001
+  },
+  "runs": {
+    "full": {
+      "curve": 1,
+      "gbt": 1,
+      "phys": 3,
+      "neural": 5,
+      "gru": 5,
+      "ude_mlp": 5,
+      "ude_seq": 5,
+      "ude_kan": 5
+    },
+    "small": {
+      "phys": 3,
+      "neural": 3,
+      "gru": 3,
+      "ude_mlp": 3,
+      "ude_seq": 3,
+      "ude_kan": 3
+    }
+  },
+  "ensemble_v2": [
+    "ude_mlp",
+    "ude_seq",
+    "ude_kan",
+    "gru"
+  ]
+}
