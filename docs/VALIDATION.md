@@ -71,7 +71,7 @@ Test RMSE of v2 (data 41, 42, 43):
 |---|---|---|
 | guess (primary) | improves, 27 to 30 % lower | improves, 41 % lower |
 | eight fixed tanks | no difference (0 to 1 %) | no, 32 to 33 % higher |
-| eight delayed inputs | improves, 37 to 41 % lower | no, more than five times higher |
+| eight delayed inputs | improves, 37 to 41 % lower | no, more than six times the error |
 
 - On `mixture` all 12 intervals of both protocols contain the hidden rates, 0.12 and 0.8.
 - On `shift` the rates agree between data sets (0.68 to 0.69 and 0.79 to 0.81) with narrow intervals, and the

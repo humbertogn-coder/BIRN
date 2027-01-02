@@ -19,7 +19,7 @@ Nobody outside the project has reproduced any result.
 | Do the equations give the analytical answers? | `docs/VALIDATION.md` | reproduced, 2027-01-01 |
 | Do the comparison tools recover a known answer? | `library-pulse-v1`: exact controls within 1e-16, delayed inputs exact on the delay, matching tanks exact on the mixture | reproduced, 2027-01-01 |
 | Do the intervals of trained parameters keep their promise? | 94 to 95 % coverage in 1000 simulated repeats, nominal 95 % | reproduced, 2027-01-01 |
-| Do trained tank rates help on synthetic data? | `library-trained-v2`, `800c4e1`: 27 to 30 % better than a wrong guess when the process is two tanks, equal to eight fixed tanks; five times worse than delayed inputs on a pure delay | reported, 3 data sets |
+| Do trained tank rates help on synthetic data? | `library-trained-v2`, `800c4e1`: 27 to 30 % better than a wrong guess when the process is two tanks, equal to eight fixed tanks; six times the error of delayed inputs on a pure delay | reported, 3 data sets |
 
 ## Predictive studies
 

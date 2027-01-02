@@ -314,7 +314,7 @@ def _status(low: float | None, high: float | None) -> str:
 
 
 def _intervals(problem, data, best, best_loss, threshold, slots, max_steps):
-    """``(estimates, better)``: one record per component, or a better optimum found on the way."""
+    """One record per component. Raises :class:`_Better` if a profile beats the optimum."""
     hessian = np.asarray(problem.hessian(best, data))
     spread = np.sqrt(np.clip(np.diag(np.linalg.pinv(hessian)), 0.0, None) * threshold)
     low, high = np.asarray(data["low"]), np.asarray(data["high"])
