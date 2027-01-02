@@ -1,0 +1,66 @@
+{
+  "experiment_id": "library-trained-v2",
+  "frozen": "2027-01-01",
+  "purpose": "Teaching comparison for lesson 8: do trained tank rates improve predictions on new episodes? Synthetic data with known answers. It does not support a claim about real data.",
+  "runner": "examples/library/08_train_dynamics.py",
+  "data": {
+    "generator": "numpy Generator(PCG64(seed)): uniform(size=(30, 24)), each level held for 4 intervals; then standard_normal((30, 96)) for the noise",
+    "seeds": [
+      41,
+      42,
+      43
+    ],
+    "episodes": {
+      "train": 6,
+      "validation": 4,
+      "test": 20
+    },
+    "intervals": 96,
+    "noise": 0.02,
+    "targets": {
+      "mixture": "0.6 and 0.4 times two tanks with rates 0.8 and 0.12, zero initial states",
+      "shift": "u[j-3], zero before the episode"
+    },
+    "labels": "noisy in all splits, so the smallest expected error is the noise"
+  },
+  "models": {
+    "readout": "ridge, alpha 0.001 for every model; the validation split is scored and never used",
+    "guess": {
+      "rates": [
+        0.5,
+        0.1
+      ]
+    },
+    "trained": {
+      "initial_rates": [
+        0.5,
+        0.1
+      ],
+      "transform": "softplus",
+      "starts": 20,
+      "seed": 0,
+      "max_steps": 100,
+      "optimizer": "Levenberg-Marquardt"
+    },
+    "eight_fixed": "rates geomspace(0.02, 2, 8)",
+    "eight_taps": "lags 0 to 7",
+    "exact": "generating process, nothing fitted"
+  },
+  "metric": "RMSE per test episode",
+  "primary": "trained against guess, one verdict per target",
+  "secondary": [
+    "trained against eight_fixed",
+    "trained against eight_taps"
+  ],
+  "rule": "improves if, in all three data sets, the mean episode RMSE is at least 5 % lower and the 95 % paired bootstrap interval (2000 resamples of the 20 episodes, seed 0) lies below zero",
+  "expected_before_running": {
+    "mixture": "training improves on the guess by about 28 %; eight fixed tanks equal the trained pair",
+    "shift": "training improves on the guess by about 40 % and stays behind eight fixed tanks and far behind the delayed inputs"
+  },
+  "development": "expectations come from library-trained-v1 and a diagnostic with 30 starts on its training data",
+  "supersedes": "library-trained-v1, whose 3 starts stopped in a local optimum of the shift target in 2 of 3 data sets. Its results stay on record in docs/VALIDATION.md.",
+  "changes": [
+    "20 starts instead of 3 (the new default of lab.Training)",
+    "new data seeds"
+  ]
+}

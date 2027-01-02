@@ -1,6 +1,8 @@
 """Every lesson runs offline, asserts its own reference, and writes its evidence."""
 
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -79,3 +81,30 @@ def test_07_identifiability(lesson, tmp_path):
     assert (tmp_path / "07_identifiability.csv").exists()
     fast = module.main(true_rate=5.0)  # settles before the first reading: no upper limit
     assert all(row["interval"][1] is None for row in fast["transient"])
+
+
+def test_08_train_dynamics(lesson, tmp_path):
+    module = lesson("08_train_dynamics")
+    results = module.main(seeds=(1,), out=tmp_path)  # the development seed, not the protocol
+    assert results["verdicts"]["mixture", "guess"][0]
+    assert not results["verdicts"]["mixture", "eight_fixed"][0]
+    assert not results["verdicts"]["shift", "eight_taps"][0]
+    for record, rate in zip(
+        sorted(results["estimates"]["mixture", 1], key=lambda e: e["value"]),
+        sorted(module.TRUE_RATES),
+        strict=True,
+    ):
+        assert record["low"] < rate < record["high"]
+    assert not results["warnings"]["mixture", 1] and results["warnings"]["shift", 1]
+    assert (tmp_path / "08_mixture_1" / "comparison.csv").exists()
+
+
+def test_08_constants_are_the_frozen_protocol(lesson):
+    module = lesson("08_train_dynamics")
+    path = Path(__file__).resolve().parents[2] / "configs/library/library_trained_v2.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    trained = config["models"]["trained"]
+    assert list(module.SEEDS) == config["data"]["seeds"]
+    assert module.NOISE == config["data"]["noise"] and module.EPISODES == config["data"]["episodes"]
+    assert list(module.GUESS) == trained["initial_rates"] and module.STARTS == trained["starts"]
+    assert module.ALPHA == 1e-3

@@ -23,12 +23,16 @@ Five models see the same training episodes:
 
 Reference. The data come from a scalar recurrence written here. ``exact`` must reach the noise.
 
-Rule, fixed before the first run (``library-trained-v1``). A model improves on another if its
+Starts. The search for the rates runs from 20 starting points. A model with the wrong structure can
+have several best fits, and a search that starts in the wrong place stops in a poor one.
+
+Rule, fixed before the run (``library-trained-v2``). A model improves on another if its
 test error is at least 5 % lower and the 95 % bootstrap interval of the paired difference
 between episodes excludes zero, in all three data sets.
 
 Try this. Run with ``--seeds 1 --noise 0.2``. Predict what happens to the width of the intervals
-and to the advantage of training.
+and to the advantage of training. Then run with ``--seeds 31 --starts 3`` and with
+``--seeds 31 --starts 20``, and compare the errors of ``shift``.
 
 Negative control. ``shift``. Training returns two rates and their intervals here too. They describe
 no tank, because that process has none.
@@ -37,7 +41,7 @@ What this does not show. ``mixture`` was made with two tanks, so the trained mod
 structure by construction. Real processes do not promise that. An interval assumes that the
 model is right and that errors are independent. It does not test either.
 
-Run:  python 08_train_dynamics.py [--seeds 31 32 33] [--noise 0.02] [--out DIRECTORY]
+Run:  python 08_train_dynamics.py [--seeds 41 42 43] [--noise 0.02] [--starts 20] [--out DIRECTORY]
 """
 
 from __future__ import annotations
@@ -54,7 +58,7 @@ import numpy as np  # noqa: E402
 
 from birn import lab  # noqa: E402
 
-SEEDS, NOISE, ALPHA = (31, 32, 33), 0.02, 1e-3
+SEEDS, NOISE, ALPHA, STARTS = (41, 42, 43), 0.02, 1e-3, 20
 TRUE_RATES, TRUE_WEIGHTS, LAG = (0.8, 0.12), (0.6, 0.4), 3
 GUESS = (0.5, 0.1)
 EPISODES = {"train": 6, "validation": 4, "test": 20}
@@ -124,7 +128,7 @@ def delays(lags) -> dict:
     return {f"d{k}": {"kind": "delay", "params": {"lag": k, "padding": 0.0}} for k in lags}
 
 
-def models(target: str) -> dict[str, lab.Case]:
+def models(target: str, starts: int) -> dict[str, lab.Case]:
     if target == "mixture":
         blend = {"blend": {"kind": "mix", "params": {"weights": list(TRUE_WEIGHTS)}}}
         exact = graph(tanks(TRUE_RATES).to_dict()["nodes"] | blend, ["blend.out"])
@@ -133,7 +137,9 @@ def models(target: str) -> dict[str, lab.Case]:
     taps = graph(delays(range(1, 8)), ["input.pulse"] + [f"d{k}.out" for k in range(1, 8)])
     return {
         "guess": lab.Case(tanks(GUESS), alpha=ALPHA),
-        "trained": lab.Case(tanks(GUESS, train=True), alpha=ALPHA, training=lab.Training()),
+        "trained": lab.Case(
+            tanks(GUESS, train=True), alpha=ALPHA, training=lab.Training(starts=starts)
+        ),
         "eight_fixed": lab.Case(tanks(np.geomspace(0.02, 2.0, 8)), alpha=ALPHA),
         "eight_taps": lab.Case(taps, alpha=ALPHA),
         "exact": lab.Case(exact, method="none"),
@@ -162,21 +168,23 @@ def judge(comparison: lab.Comparison, case: str, reference: str, target: str) ->
     }
 
 
-def main(seeds=SEEDS, noise: float = NOISE, out: Path | None = None) -> dict:
-    results: dict = {"scores": {}, "estimates": {}, "verdicts": {}}
+def main(seeds=SEEDS, noise: float = NOISE, starts: int = STARTS, out: Path | None = None) -> dict:
+    results: dict = {"scores": {}, "estimates": {}, "verdicts": {}, "warnings": {}}
     pairs = [("trained", "guess"), ("trained", "eight_fixed"), ("trained", "eight_taps")]
     for target in ("mixture", "shift"):
         scores, judged = {}, {pair: [] for pair in pairs}
         print(f"=== {target}: RMSE on {EPISODES['test']} new episodes, noise {noise:g}")
         for seed in seeds:
             data = make_data(target, seed, noise)
-            comparison = lab.compare(models(target), data=data, metrics=["rmse"])
+            comparison = lab.compare(models(target, starts), data=data, metrics=["rmse"])
             failed = [row["case"] for row in comparison.rows if row["status"] != "ok"]
             assert not failed, f"these models did not run: {failed}"
             for row in comparison.rows:
                 scores.setdefault(row["case"], []).append(row["scores"]["test"][f"{target} rmse"])
             trained = next(row for row in comparison.rows if row["case"] == "trained")
             results["estimates"][target, seed] = trained["estimates"]
+            warnings = [note for note in trained["notes"] if "local optima" in note]
+            results["warnings"][target, seed] = warnings
             for pair in pairs:
                 judged[pair].append(judge(comparison, *pair, target))
             if out is not None:
@@ -198,6 +206,9 @@ def main(seeds=SEEDS, noise: float = NOISE, out: Path | None = None) -> dict:
             # The two tanks are interchangeable, so they are sorted before reading them.
             ranked = sorted(results["estimates"][target, seed], key=lambda e: e["value"])
             print(f"  data {seed}: " + " | ".join(_interval(record) for record in ranked))
+        for seed in seeds:
+            for warning in results["warnings"][target, seed]:
+                print(f"  data {seed}, warning: {warning}")
         results["scores"][target] = scores
         print()
         floor = np.array(scores["exact"])
@@ -217,6 +228,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS))
     parser.add_argument("--noise", type=float, default=NOISE)
+    parser.add_argument("--starts", type=int, default=STARTS)
     parser.add_argument("--out", type=Path, default=None, help="export the comparisons here")
     args = parser.parse_args()
-    main(args.seeds, args.noise, args.out)
+    main(args.seeds, args.noise, args.starts, args.out)

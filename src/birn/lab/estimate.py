@@ -39,7 +39,9 @@ class Training:
 
     starts:
         Number of starting points. The first one is the ``init`` of each entry (by default its
-        current value); the others are drawn around it with the ``seed`` of ``fit``.
+        current value); the others are drawn around it with the ``seed`` of ``fit``. A loss can
+        have several local optima, above all when the graph does not match the process. The
+        summary says how many starts reached the reported fit.
     max_steps:
         Levenberg-Marquardt steps allowed per start.
     confidence:
@@ -49,7 +51,7 @@ class Training:
         level is estimated from the residuals.
     """
 
-    starts: int = 3
+    starts: int = 20
     max_steps: int = 100
     confidence: float | None = 0.95
     noise: float | Sequence[float] | None = None
@@ -435,7 +437,10 @@ def train_graph(
     good = [i for i, run in enumerate(runs) if run["loss"] is not None]
     if not good:
         raise LabError("training failed from every start: the loss is not finite")
-    chosen = min(good, key=lambda i: runs[i]["loss"])
+    # Among equal losses keep the earliest start: the declared one wins when nothing beats it.
+    lowest = min(runs[i]["loss"] for i in good)
+    tied = lowest * (1.0 + 1e-8) + 1e-14 * sum(column.size for column in scored)
+    chosen = next(i for i in good if runs[i]["loss"] <= tied)
     best, best_loss = vectors[chosen], runs[chosen]["loss"]
 
     notes = []
@@ -475,6 +480,13 @@ def train_graph(
         else:
             notes.append("no intervals: the search kept finding better fits; use more starts")
 
+    usable = [runs[i]["loss"] for i in good]
+    agree = sum(loss <= best_loss * (1.0 + 1e-4) + 1e-12 * n_rows for loss in usable)
+    if agree < len(usable):
+        notes.append(
+            f"{len(usable) - agree} of {len(usable)} starts ended in a worse fit: the loss has "
+            "several local optima, which can mean that the graph does not match the process"
+        )
     fitted = _with_values(spec, slots, data, best)
     for entry in fitted.resolved()["trainable"]:
         if entry["transform"] == "bounded":
@@ -503,6 +515,7 @@ def train_graph(
         "residual_scale": scale.tolist(),
         "loss": best_loss,
         "starts": runs,
+        "starts_in_agreement": agree,
         "estimates": estimates,
         "initial_spec_sha256": spec.hash,
         "notes": list(dict.fromkeys(notes)),

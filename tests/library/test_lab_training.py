@@ -138,7 +138,8 @@ def test_exchangeable_rates_and_mixture_are_recovered():
     assert scores.rows[0]["value"] < 1e-8
     assert spec == bank() and model.spec != spec  # the original graph is untouched
     ends = [sorted(run["end"]) for run in model.report["training"]["starts"]]
-    np.testing.assert_allclose(ends, [[0.25, 1.0]] * 3, rtol=1e-6)
+    np.testing.assert_allclose(ends, [[0.25, 1.0]] * 20, rtol=1e-6)
+    assert "20 of 20 usable starts reached this fit" in model.summary()
 
 
 def test_cascade_saturation_and_mixer_are_recovered_together():
@@ -228,6 +229,22 @@ def test_profile_limits_of_a_two_tank_bank_against_an_independent_calculation():
                 bounds=window, method="bounded", options={"xatol": 1e-9},
             )  # fmt: skip
             assert inner.fun - best == pytest.approx(threshold, rel=1e-2)
+
+
+def test_local_optima_are_found_and_announced(lesson):
+    """Two tanks imitating a pure shift have two local optima (found with library-trained-v1)."""
+    module = lesson("08_train_dynamics")
+    data = module.make_data("shift", 31, 0.02)
+    spec = module.tanks(module.GUESS, train=True)
+    few, many = (
+        lab.fit(spec, train=data.train, training=lab.Training(starts=n, confidence=None))
+        for n in (3, 20)
+    )
+    losses = [model.report["training"]["loss"] for model in (few, many)]
+    assert losses[1] < 0.5 * losses[0]  # three starts stop in the worse one, in agreement
+    assert few.report["training"]["starts_in_agreement"] == 3
+    assert many.report["training"]["starts_in_agreement"] < 20
+    assert any("several local optima" in note for note in many.report["notes"])
 
 
 def test_gradients_of_the_training_loss():

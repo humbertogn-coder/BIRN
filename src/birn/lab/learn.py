@@ -297,8 +297,8 @@ class FittedModel:
         if r.get("training"):
             good = sum(run["loss"] is not None for run in r["training"]["starts"])
             lines.append(
-                f"{r['graph_parameters_fitted']} graph parameters trained from "
-                f"{len(r['training']['starts'])} starts, {good} usable"
+                f"{r['graph_parameters_fitted']} graph parameters trained; "
+                f"{r['training']['starts_in_agreement']} of {good} usable starts reached this fit"
             )
             confidence = r["training"]["confidence"]
             lines += [describe_estimate(e, confidence) for e in r["training"]["estimates"]]
