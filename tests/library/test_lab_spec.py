@@ -229,7 +229,7 @@ def test_trainable_entries_are_checked_and_declared_only():
         return signal(trainable=[{"path": "nodes.slow.params.rate"} | fields])
 
     spec = lab.from_dict(entry(transform="bounded", bounds=[0.01, 2.0], init=0.5))
-    assert "no method of this release fits it" in spec.describe()
+    assert "fitted only by lab.fit" in spec.describe()
     for bad in (
         entry(transform="exp"),
         entry(transform="bounded", bounds=[2.0, 0.1]),

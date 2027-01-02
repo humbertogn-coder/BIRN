@@ -291,7 +291,7 @@ class Spec:
         for entry in r["trainable"]:
             lines.append(
                 f"trainable: {entry['path']} ({entry['transform']}, init {_short(entry['init'])}); "
-                "declared only, no method of this release fits it"
+                "fitted only by lab.fit(..., training=lab.Training())"
             )
         lines += [f"warning: {note}" for note in self.notes()]
         return "\n".join(lines)

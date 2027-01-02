@@ -13,6 +13,7 @@ Importing this module does not change any JAX setting.
 
 from birn.lab.data import dataset
 from birn.lab.errors import DomainError, Issue, LabError, SpecError
+from birn.lab.estimate import Training
 from birn.lab.kinds import catalogue
 from birn.lab.learn import (
     Case,
@@ -54,6 +55,7 @@ __all__ = [
     "Spec",
     "SpecError",
     "Split",
+    "Training",
     "ValidationReport",
     "catalogue",
     "compare",

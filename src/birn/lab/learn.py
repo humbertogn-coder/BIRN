@@ -1,7 +1,8 @@
-"""Fit a readout on a fixed graph, evaluate it and compare it with controls.
+"""Fit a readout on a graph, evaluate it and compare it with controls.
 
-The graph is a fixed reservoir: its parameters are never changed here. Learning means solving
-one ridge regression per target on the named outputs of the graph.
+By default the graph is a fixed reservoir and learning means solving one ridge regression per
+target on its named outputs. With ``training=lab.Training()`` the ``trainable`` entries of the
+graph are fitted too (:mod:`birn.lab.estimate`).
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from birn.lab.errors import LabError, SpecError
+from birn.lab.estimate import Training, describe_estimate, train_graph
 from birn.lab.result import (
     PRECISION_NOTE,
     claim_folder,
@@ -238,7 +240,7 @@ def evaluate(
 # ---------------------------------------------------------------------------------- fitting
 @dataclass(frozen=True)
 class FittedModel:
-    """A fixed graph and a linear readout per target.
+    """A graph and a linear readout per target. ``spec`` holds the fitted graph parameters.
 
     ``prediction = (features - mean) / scale @ weight + bias`` with arrays of shape
     ``(features, targets)``; features outside a target's selection have weight zero.
@@ -252,6 +254,12 @@ class FittedModel:
     feature_names: tuple[str, ...]
     arrays: dict[str, np.ndarray]
     report: dict[str, Any]
+
+    @property
+    def estimates(self) -> list[dict[str, Any]]:
+        """Trained parameters: ``path``, ``start``, ``value``, ``low``, ``high``, ``status``."""
+        training = self.report.get("training")
+        return [] if training is None else training["estimates"]
 
     def features(self, episode: Episode) -> np.ndarray:
         """Named outputs of the graph for one episode, shape ``(T, features)``."""
@@ -286,6 +294,14 @@ class FittedModel:
             f"{r['fitted_parameters']} fitted numbers, {r['state_size']} stored states, "
             f"{r['train_rows']} training rows"
         )
+        if r.get("training"):
+            good = sum(run["loss"] is not None for run in r["training"]["starts"])
+            lines.append(
+                f"{r['graph_parameters_fitted']} graph parameters trained from "
+                f"{len(r['training']['starts'])} starts, {good} usable"
+            )
+            confidence = r["training"]["confidence"]
+            lines += [describe_estimate(e, confidence) for e in r["training"]["estimates"]]
         if r["validation_rmse"]:
             scores = ", ".join(f"{k} {v:.6g}" for k, v in r["validation_rmse"].items())
             lines.append(f"validation RMSE: {scores}")
@@ -421,6 +437,7 @@ def fit(
     alpha: float | Sequence[float] = 1e-3,
     seed: int | None = None,
     select: Mapping[str, Sequence[str]] | None = None,
+    training: Training | None = None,
 ) -> FittedModel:
     """Fit a readout on the outputs of a signal graph.
 
@@ -432,8 +449,13 @@ def fit(
     * ``"mean"``: training mean of each target; ``spec`` must be ``None``.
 
     Several ``alpha`` values are resolved with the mean validation RMSE over targets (a tie goes
-    to the smaller value). ``select`` restricts a target to some named outputs. The parameters
-    of the graph are never changed. ``model.report["notes"]`` lists arguments without effect.
+    to the smaller value). ``select`` restricts a target to some named outputs.
+
+    The parameters of the graph change only if ``training`` is given. Its ``trainable`` entries
+    are then fitted to the training split together with the readout, and ``model.estimates`` gives
+    each value with an interval, or says that the data do not fix it. ``spec`` itself is never
+    modified: the fitted graph is ``model.spec``. ``model.report["notes"]`` lists arguments
+    without effect.
     """
     if method not in METHODS:
         raise LabError(f"unknown method {method!r}. {suggestion(method, METHODS)}")
@@ -454,52 +476,77 @@ def fit(
     if method == "none" and len(labels) != len(names):
         raise LabError(f"method 'none' needs {len(names)} output columns, got {len(labels)}")
 
-    def build(arrays, alpha, report):
-        units = targets.units
-        return FittedModel(spec, method, alpha, names, units, tuple(labels), arrays, report)
+    if training is not None and method == "mean":
+        raise LabError("method 'mean' has no graph to train")
 
-    chosen: float | None = None
-    trials: list[float] = []
-    arrays: dict[str, np.ndarray] = {}
-    if method != "none":
-        features = tuple(_features(spec, episode) for episode in train.inputs)
-        trials = _candidates(alpha) if method == "ridge" else []
-        if len(trials) > 1 and validation is None:
-            raise LabError("choosing among several alpha values needs a validation split")
-        solved = [(a, _solve(features, targets, allowed, a)) for a in trials or [1.0]]
-        if len(solved) > 1:
-            scores = []
-            for a, candidate in solved:
-                guess = build(candidate, a, {}).predict(validation.inputs)
-                errors = evaluate(guess, validation.targets, ["rmse"])
-                scores.append(float(np.mean([row["value"] for row in errors.rows])))
-            solved = [solved[int(np.argmin(scores))]]  # argmin keeps the first, smallest alpha
-        chosen, arrays = solved[0] if method == "ridge" else (None, solved[0][1])
+    def build(graph, arrays, alpha, report):
+        units = targets.units
+        return FittedModel(graph, method, alpha, names, units, tuple(labels), arrays, report)
+
+    def attempt(a: float):
+        """Fitted graph, readout and training report for one penalty."""
+        graph, trained = spec, None
+        if training is not None:
+            graph, trained = train_graph(
+                spec,
+                train.inputs,
+                targets,
+                allowed=allowed,
+                head=method == "ridge",
+                alpha=a,
+                training=training,
+                seed=seed or 0,
+            )
+        if method == "none":
+            return graph, {}, trained
+        features = tuple(_features(graph, episode) for episode in train.inputs)
+        return graph, _solve(features, targets, allowed, a), trained
+
+    trials = _candidates(alpha) if method == "ridge" else []
+    if len(trials) > 1 and validation is None:
+        raise LabError("choosing among several alpha values needs a validation split")
+    attempts = [attempt(a) for a in trials or [1.0]]
+    winner = 0
+    if len(attempts) > 1:
+        scores = []
+        for a, (graph, arrays, _) in zip(trials, attempts, strict=True):
+            guess = build(graph, arrays, a, {}).predict(validation.inputs)
+            errors = evaluate(guess, validation.targets, ["rmse"])
+            scores.append(float(np.mean([row["value"] for row in errors.rows])))
+        winner = int(np.argmin(scores))  # the first of equal scores has the smallest alpha
+    graph, arrays, trained = attempts[winner]
+    chosen = trials[winner] if trials else None
 
     notes = [] if precision() == "float64" else [PRECISION_NOTE]
-    if seed is not None:
-        notes.append(f"seed {seed} has no effect: method '{method}' is deterministic")
-    if spec is not None and spec.resolved()["trainable"]:
-        notes.append("trainable entries keep their current values: only the readout is fitted")
+    if seed is not None and (training is None or training.starts == 1):
+        notes.append(f"seed {seed} has no effect: this fit is deterministic")
+    if training is None and spec is not None and spec.resolved()["trainable"]:
+        notes.append(
+            "trainable entries keep their values; pass training=lab.Training() to fit them"
+        )
+    if trained is not None:
+        notes += trained["notes"]
     if validation is None:
         notes.append("no validation split was given")
     elif len(trials) <= 1:
         notes.append("the validation split is scored but did not influence the fit")
     fitted = {"ridge": int(allowed.sum()) + len(names), "mean": len(names), "none": 0}[method]
+    n_graph = 0 if trained is None else len(trained["estimates"])
     report: dict[str, Any] = {
         "method": method,
         "alpha": chosen,
         "alpha_trials": len(trials),
-        "fitted_parameters": fitted,
-        "graph_parameters_fitted": 0,
+        "fitted_parameters": fitted + n_graph,
+        "graph_parameters_fitted": n_graph,
         "state_size": 0 if spec is None else spec.state_size(),
         "features": len(labels),
         "train_rows": int(sum(mask.any(axis=1).sum() for mask in targets.masks)),
         "feature_scaling": "standardized with scored training rows" if method == "ridge" else None,
         "validation_rmse": None,
+        "training": trained,
         "notes": notes,
     }
-    model = build(arrays, chosen, report)
+    model = build(graph, arrays, chosen, report)
     if validation is not None:
         scored = evaluate(model.predict(validation.inputs), validation.targets, ["rmse"])
         report["validation_rmse"] = {row["target"]: row["value"] for row in scored.rows}
@@ -544,6 +591,7 @@ class Case:
     method: str = "ridge"
     alpha: float | Sequence[float] = 1e-3
     select: Mapping[str, Sequence[str]] | None = None
+    training: Training | None = None
 
 
 @dataclass(frozen=True)
@@ -600,7 +648,7 @@ class Comparison:
         folder = claim_folder(path, names, overwrite)
         flat = []
         for row in self.rows:
-            entry = {k: v for k, v in row.items() if k not in ("scores", "notes")}
+            entry = {k: v for k, v in row.items() if k not in ("scores", "notes", "estimates")}
             for split in ("validation", "test"):
                 scores = (row["scores"] or {}).get(split, {})
                 for target in self.targets:
@@ -624,6 +672,7 @@ def _write_table(path: Path, rows: list[dict[str, Any]]) -> None:
 def _attempt(case: Case, data: Dataset, seed, metrics) -> tuple[dict, dict[str, Evaluation]]:
     spec = from_dict(case.spec) if isinstance(case.spec, Mapping) else case.spec
     options = {"method": case.method, "alpha": case.alpha, "select": case.select, "seed": seed}
+    options["training"] = case.training
     start = time.perf_counter()
     model = fit(spec, train=data.train, validation=data.validation, **options)
     fitted = time.perf_counter()
@@ -637,7 +686,8 @@ def _attempt(case: Case, data: Dataset, seed, metrics) -> tuple[dict, dict[str, 
         "test": evaluate(predicted, data.test.targets, metrics),
     }
     keys = ("alpha", "alpha_trials", "features", "fitted_parameters", "state_size", "notes")
-    row = {key: model.report[key] for key in keys}
+    row = {key: model.report[key] for key in (*keys, "graph_parameters_fitted")}
+    row["estimates"] = model.estimates
     row |= {"fit_s": fitted - start, "first_predict_s": first - fitted}
     row |= {"warm_predict_s": warm - first}
     row["scores"] = {
@@ -659,7 +709,8 @@ def compare(
     A case that is invalid or fails keeps its row, with a code and a message and without scores.
     Choose between cases with the validation columns: the test columns are for reporting.
     """
-    empty = ("alpha", "alpha_trials", "features", "fitted_parameters", "state_size")
+    empty = ("alpha", "alpha_trials", "features", "fitted_parameters", "graph_parameters_fitted")
+    empty += ("state_size", "estimates")
     empty += ("fit_s", "first_predict_s", "warm_predict_s", "scores")
     rows, episodes = [], []
     for name, given in cases.items():
