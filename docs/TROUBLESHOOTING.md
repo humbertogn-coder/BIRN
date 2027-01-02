@@ -10,6 +10,11 @@
 | `negative concentration` warning | The error of the solver is visible next to zero. Lower `rtol` and `atol`. BIRN does not clip. |
 | `non-finite values: a state overflowed` | Check the size of inputs and weights. |
 | `accepts nonnegative input only` | `batch_map` models a concentration. Shift the signal or use `birn.encoding.split_signed`. |
+| `NOT FIXED BY THE DATA` | The readings are compatible with a whole range. Change the input or the sampling (lesson 7); more of the same readings rarely help. |
+| `starts ended in a worse fit` | The loss has several local optima. Raise `starts`, give a better `init`, and ask whether the graph matches the process. |
+| `ended at its upper bound` | The best value may lie outside `bounds`. Widen them if the physics allows it. |
+| `stopped after 100 steps` | Often a parameter that the data do not fix. Look at its interval before raising `max_steps`. |
+| `training needs float64` | Enable it right after `import jax`, as above. |
 | The first run is slow, the next one fast | JAX compiles each new structure once. Changing numbers in a signal graph reuses the compiled code; changing stages, lags or connections does not. Physical graphs compile on every call, about one or two seconds. |
 | `FileExistsError` on export | The folder holds earlier results. Choose another or pass `overwrite=True`. |
 | `does not match the hash` | The exported model was edited or damaged. Export it again. |

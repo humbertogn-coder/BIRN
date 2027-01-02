@@ -986,3 +986,27 @@ three noise seeds does) together with the coverage over 2000 repeats, instead of
 
 **Choices.** Known noise and a likelihood-ratio interval, because they need no new library code. Version
 and archives of 0.1.0rc1 are unchanged.
+
+## D-0060 — Trained graph parameters and lesson 8 (2027-01-01, active)
+
+**Request (Carlos, 2027-01-01).** Add the fitting of tank rates, each with its interval and a warning when the
+data do not fix it, and lesson 8.
+
+**Design.** `lab.fit(..., training=lab.Training())` fits the `trainable` entries of signal graphs.
+
+- Levenberg-Marquardt from Optimistix, already a dependency, instead of the AdamW loop of
+  `birn.training`: few parameters, smooth least squares, no learning rate to tune. The old loop is unchanged.
+- The ridge head is solved inside the residuals, so a trained graph and a fixed one use the same readout.
+- Profile intervals instead of linear standard errors, because they can have an open side. That is the case
+  that matters most (lesson 7).
+- A parameter that the data do not fix is reported in capitals in the summary, with the range that fits.
+- Physical graphs are not covered. That needs its own data format and is the next candidate.
+
+**A failure found and corrected.** `library-trained-v1` (frozen in `2518ff9`) used 3 starts. They stopped,
+in agreement, in a local optimum of the `shift` target in 2 of 3 data sets. The run stays on record. The
+default is now 20 starts, the summary announces disagreement between starts, ties go to the declared
+start, and `library-trained-v2` (frozen in `800c4e1`) repeated the comparison on new data.
+
+**Outcome.** Training recovers the hidden rates and beats a wrong guess. It does not beat eight fixed tanks
+when predicting, and it returns consistent, narrow and meaningless rates for a process without tanks.
+`docs/VALIDATION.md`.

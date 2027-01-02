@@ -214,7 +214,10 @@ def main(seeds=SEEDS, noise: float = NOISE, starts: int = STARTS, out: Path | No
         floor = np.array(scores["exact"])
         assert np.all(np.abs(floor / noise - 1) < 0.1), "the exact model must reach the noise"
     print(f"Hidden rates of the mixture: {min(TRUE_RATES):g} and {max(TRUE_RATES):g}.")
-    print("The shift has no hidden tank: its rates only describe the best imitation.")
+    print(
+        "The shift has no hidden tank. Rates that agree between data sets and have narrow\n"
+        "intervals can still describe nothing but the best imitation."
+    )
     return results
 
 

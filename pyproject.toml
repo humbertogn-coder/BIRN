@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "birn"
-version = "0.1.0rc1"
+version = "0.1.0rc2"
 description = "Build, edit, simulate and compare small networks of reactor models on a laptop."
 readme = "README.md"
 # JAX >= 0.12 requires Python >= 3.12 (verified 2026-12-08, see docs/DECISIONS.md D-0003).

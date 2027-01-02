@@ -1,7 +1,7 @@
 # Mathematics as implemented
 
 This document describes the equations that the code **currently implements**. Library users need
-§2–4, §7, §11 and §15; the other sections belong to research modules.
+§2–4, §7, §11, §15 and §16; the other sections belong to research modules.
 The broader specification is `docs/PROJECT_MASTER.md` §4; anything listed there but not
 here is not implemented yet.
 
@@ -453,3 +453,35 @@ min_(w,b)  |y − H w − b|² + α |w|²
 
 The intercept is not penalized. Each target is solved on its own scored rows, without an explicit
 inverse. This is `birn.readout.ridge_fit` (§10) with its penalty `α·n` rescaled to `α`.
+
+## 16. Trained graph parameters (`birn.lab.estimate`)
+
+Each trainable number `θ` is written as a function of a free number `ρ`: `log(1 + e^ρ)` (`softplus`),
+`low + (high − low) / (1 + e^(−ρ))` (`bounded`), `ρ` (`identity`), or a softmax over the weights of a mixer.
+
+**Loss.** With features `H(θ)` standardized by training rows, targets `k = 1..K` and scales `s_k`:
+
+```text
+J(θ) = Σ_k s_k⁻² min_(w,b) [ |y_k − H(θ) w − b|² + α |w|² ]        readout
+J(θ) = Σ_k s_k⁻² |y_k − h_k(θ)|²                                   method "none"
+```
+
+`s_k` is the known noise, or the standard deviation of the target in the training rows. The inner minimum is
+solved exactly (§10), so the search runs over `θ` alone. Levenberg-Marquardt (Optimistix) minimizes `J` from
+every start, with derivatives through the exact updates and through the inner solution. The lowest `J` wins;
+among equal values the earliest start wins.
+
+**Interval of one parameter.** `J_p(v)` is the minimum of `J` with that parameter held at `v` and every other
+number fitted again. The interval is the connected set around the estimate where
+
+```text
+J_p(v) − J_min ≤ q_χ²(1)                            known noise
+J_p(v) − J_min ≤ q_F(1, ν) · J_min / ν              noise estimated, ν = rows − fitted numbers
+```
+
+with `q` the 95 % quantile. The search goes outwards in `log θ`, in the logit of a bounded value or in the
+value of an `identity` weight, and ends after a factor `10⁴` (a share `10⁻⁴` from a bound). If `J_p` never
+crosses the threshold, that side has no limit and is reported as `None`.
+
+For one linear parameter this is the usual t interval. Here it is approximate, and it is measured in
+`benchmarks/library/interval_coverage.py`.

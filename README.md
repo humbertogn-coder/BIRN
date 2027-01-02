@@ -8,7 +8,7 @@ In our own experiments, conventional models often matched or exceeded reactor-ba
 ([evidence](docs/EVIDENCE.md)). Use BIRN to understand how reaction, transport and residence time
 shape a response, not because a reactor network is expected to predict better.
 
-**Status:** local release candidate `0.1.0rc1`. Private, not published, no licence yet.
+**Status:** local release candidate `0.1.0rc2`. Private, not published, no licence yet.
 
 ## One question, answered
 
@@ -86,16 +86,16 @@ python examples/library/01_pulse.py
 | Study memory: tanks, cascades, delays, saturation, mixing | signal graphs |
 | Change a network without touching library code | `spec.replace`, `lab.from_dict`, JSON files |
 | Fit a linear readout for several targets on a fixed network | `lab.fit`, `lab.evaluate` |
+| Estimate residence times and other graph parameters, with intervals | `lab.fit(..., training=lab.Training())` |
 | Compare with delays, the current input and the mean | `lab.compare` |
 | Keep a record that can be reloaded | `run.export`, `model.export`, `lab.load_model` |
 
-Seven [lessons](examples/library) take about half a minute in total. Each one has an equation, an independent
+Eight [lessons](examples/library) take about half a minute in total. Each one has an equation, an independent
 check, one thing to change and a note on what it does not show.
 
 ## What it does not do
 
-- Train the parameters of a graph. `lab.fit` only solves a linear readout. (The research modules
-  contain trainable models with a lower-level interface.)
+- Estimate rate constants of physical graphs. Training covers signal graphs only.
 - Signal feedback loops, time-dependent feeds, changing volumes, temperature, or plug-flow equations.
 - Infer mechanisms or predict batteries.
 

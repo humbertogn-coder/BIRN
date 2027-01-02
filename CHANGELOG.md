@@ -1,14 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.1.0rc2 — 2027-01-01 (local candidate, not published)
 
 ### Added
 
+- `lab.Training`: `lab.fit` and `lab.Case` can adjust the `trainable` parameters of signal graphs, alone or
+  together with the readout. Every value comes with an interval, or with a statement that the data do
+  not fix it. Local optima, failed starts and values at a bound are announced.
 - Lesson 7: what a steady input can and cannot say about a residence time.
+- Lesson 8 with the frozen protocols `library-trained-v1` and `library-trained-v2`.
+- `benchmarks/library/interval_coverage.py`.
+
+### Changed
+
+- A note about `seed` now says that the fit is deterministic. Comparison rows have two more fields,
+  `graph_parameters_fitted` and `estimates`. `fitted_parameters` includes trained graph parameters.
 
 ### Verified
 
-- Windows with Python 3.12: library tests and lessons 1–6 (`docs/VALIDATION.md`).
+- Windows with Python 3.12: library tests of 0.1.0rc1 and lessons 1–7.
 
 ## 0.1.0rc1 — 2027-01-01 (local candidate, not published)
 

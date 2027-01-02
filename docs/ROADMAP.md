@@ -90,11 +90,12 @@ compartmentalization helps or fails. **Status (2026-12-08): met** — see `docs/
 
 ## Phase 6 — Library and dissemination
 
-- [x] Local candidate 0.1.0rc1: `birn.lab`, lessons 1–7, documentation, wheel (D-0057, D-0058)
+- [x] Local candidate 0.1.0rc2: `birn.lab`, lessons 1–8, documentation, wheel (D-0057, D-0058)
 - [x] Library tests and lessons confirmed on Windows (2027-01-01)
 - [ ] Licence, authorship and publication decisions (`docs/RELEASE_CHECKLIST.md`)
 - [x] Lesson 7, identifiability (D-0059)
-- [ ] Optional: trainable graph parameters with lesson 8
+- [x] Trained parameters of signal graphs with intervals, lesson 8 (D-0060)
+- [ ] Optional: rate constants of physical graphs from concentration readings
 
 ## Phase 7 — Optional future research
 

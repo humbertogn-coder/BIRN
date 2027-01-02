@@ -1,4 +1,4 @@
-"""Run the seven lessons against the installed package, from an empty folder outside the checkout.
+"""Run the eight lessons against the installed package, from an empty folder outside the checkout.
 
     python scripts/library_smoke.py                 # any installation, editable included
     python scripts/library_smoke.py --installed     # also require a real installation (wheel)
@@ -59,7 +59,7 @@ def main(installed: bool) -> int:
                 failures += 1
                 print(result.stderr)
         print(f"{len(lessons)} lessons, {failures} failed")
-        return int(failures > 0 or len(lessons) != 7)
+        return int(failures > 0 or len(lessons) != 8)
 
 
 if __name__ == "__main__":

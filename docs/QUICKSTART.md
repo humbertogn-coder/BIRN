@@ -84,7 +84,29 @@ reloaded = lab.load_model(folder).predict(data.test.inputs)
 assert all(map(np.array_equal, reloaded.values, predictions.values))
 ```
 
-## 7. Next
+## 7. Estimate a residence time
 
-Run the lessons, `python examples/library/01_pulse.py` to `07_identifiability.py`. Add `--out results` to
+Simulated readings of a tank with rate 0.25, and a graph that starts from a wrong guess:
+
+```python
+pulse = np.tile([1.0] * 4 + [0.0] * 4, 6)
+truth = spec.replace("outputs", {"reading": ["slow.out"]})
+reading = lab.run(truth, inputs={"pulse": pulse}, dt=1.0).outputs["reading"]
+reading = reading + 0.02 * np.random.default_rng(0).standard_normal(reading.shape)
+observed = lab.Split.from_arrays([{"pulse": pulse}], [reading], target_names=["reading"])
+
+guess = truth.replace("nodes.slow.params.rate", 1.0).replace(
+    "trainable", [{"path": "nodes.slow.params.rate", "transform": "softplus"}]
+)
+fitted = lab.fit(guess, train=observed, method="none", training=lab.Training())
+print(fitted.summary())
+rate = fitted.estimates[0]
+assert rate["status"] == "determined" and rate["low"] < 0.25 < rate["high"]
+```
+
+Read the interval before the value. When the data cannot fix a parameter, the summary says so.
+
+## 8. Next
+
+Run the lessons, `python examples/library/01_pulse.py` to `08_train_dynamics.py`. Add `--out results` to
 save tables and exports. Then read [Architectures](ARCHITECTURES.md) to build your own graph.

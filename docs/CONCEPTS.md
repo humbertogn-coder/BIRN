@@ -35,7 +35,7 @@ physical mode. A linear readout on a linear graph is still a linear filter.
 
 ## The readout
 
-`lab.fit` keeps the graph fixed and solves one ridge regression per target. This asks what is already
+By default `lab.fit` keeps the graph fixed and solves one ridge regression per target. This asks what is already
 present in the stored states. Good performance may come from the states, from the readout or from an
 easy task, so every claim needs controls that see the same data: the mean, the current input and
 plain delayed inputs.
@@ -45,6 +45,9 @@ plain delayed inputs.
 - A fitted rate is not a measured rate. A tank that has settled under a constant input gives the same
   readings for every rate, so no amount of data fixes it. Lesson 7 shows how the input decides what
   can be learned.
-- Matching a curve does not identify a mechanism.
+- Matching a curve does not identify a mechanism. In lesson 8 two tanks imitate a pure delay: their
+  fitted rates agree between data sets and have narrow intervals, and the process contains no tank.
+- Training is not always needed. In the same lesson eight fixed tanks predict as well as two trained
+  ones. Train when you want the value of a rate, or a small model.
 - Compartments with one shared chemistry are equivalent to one larger reaction network
   (`birn.equivalence`). They organize a model and do not enlarge what it can compute.

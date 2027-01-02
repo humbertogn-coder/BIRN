@@ -98,6 +98,23 @@ Mixers, splitters and separators for volumetric flows exist as functions, `birn.
 
 ## Trainable entries
 
-`trainable` may list parameters with a transform (`softplus`, `bounded` with `bounds`, `softmax` or
-`identity` for mixer weights) and an optional `init`. They are checked and shown. **No method of this
-release fits them.**
+`trainable` lists the parameters that `lab.fit(..., training=lab.Training())` may change. Without `training`
+they keep their values.
+
+```json
+[
+  {"path": "nodes.slow.params.rate", "transform": "softplus"},
+  {"path": "nodes.line.params.tau", "transform": "bounded", "bounds": [0.5, 20.0], "init": 4.0}
+]
+```
+
+| Parameter | Transforms | Interval |
+|---|---|---|
+| `tank` `rate`, `cascade` `tau`, `batch_map` `kappa` | `softplus` (positive) or `bounded` | yes |
+| `mix` `weights` | `identity` | yes, one per weight |
+| `mix` `weights` | `softmax` (positive, add up to 1) | no |
+| physical `k[i]`, `conductance[i]` | accepted in the file | not fitted in this release |
+
+`init` is the first starting point and defaults to the current value. Numbers of stages, lags, connections
+and initial states are never trained: compare several graphs instead. Two tanks in parallel are
+interchangeable, so sort their rates before reading them.

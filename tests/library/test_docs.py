@@ -36,10 +36,14 @@ def test_python_blocks_run_in_order(page, capsys):
 
 
 def test_json_blocks_are_valid_graphs():
-    graphs = blocks("docs/ARCHITECTURES.md", "json")
+    *graphs, entries = [json.loads(block) for block in blocks("docs/ARCHITECTURES.md", "json")]
     assert len(graphs) == 2
-    for block in graphs:
-        lab.from_dict(json.loads(block))
+    for mapping in graphs:
+        lab.from_dict(mapping)
+    mapping = lab.example_mapping("two_tanks")
+    mapping["nodes"]["line"] = {"kind": "cascade", "params": {"stages": 2, "tau": 1.0}}
+    mapping["edges"].append({"from": "input.pulse", "to": "line.in"})
+    assert len(lab.from_dict(mapping | {"trainable": entries}).resolved()["trainable"]) == 2
 
 
 def test_api_page_covers_every_public_name():

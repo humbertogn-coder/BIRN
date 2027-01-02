@@ -11,7 +11,7 @@
    python -m pytest -q
    ```
 
-   The library tests take about one and a half minutes and the full suite about ten on two cores.
+   The library tests take about two and a half minutes and the full suite about ten on two cores.
 5. Update `CHANGELOG.md`, and `docs/API.md` if a signature changed. Code blocks in `README.md` and
    `docs/QUICKSTART.md` are executed by the tests.
 

@@ -64,7 +64,7 @@ output may list an input. Check before sharing an export made from private data.
 | `Episode(id, inputs, dt=1.0)` | one unlabelled sequence, for `predict` on new data |
 | `Split.from_arrays(inputs, targets, *, target_names, dt=1.0, ids=None, masks=None, units=None)` | your data: one entry per episode, targets `(T, p)`, boolean masks |
 | `Dataset(name, train, validation, test, metadata={})` | refuses an episode in two splits |
-| `fit(spec, *, train, validation=None, method="ridge", alpha=1e-3, seed=None, select=None)` | `FittedModel` |
+| `fit(spec, *, train, validation=None, method="ridge", alpha=1e-3, seed=None, select=None, training=None)` | `FittedModel`; `spec` is never modified |
 | `model.predict(inputs)` | takes `split.inputs`, which holds no labels |
 | `evaluate(predictions, targets, metrics=("mae", "rmse"))` | `Evaluation`: `rows`, `episodes`, `value(metric, target)`, `summary()` |
 | `compare(cases, *, data, seeds=(None,), metrics=("mae", "rmse"))` | `Comparison`: `rows`, `episodes`, `summary(split)`, `paired(...)`, `export(path)` |
@@ -76,7 +76,30 @@ output may list an input. Check before sharing an export made from private data.
 restricts a target to some named outputs, `{"delayed": ["taps"]}`. Metrics: `mae`, `rmse`, `nrmse` (RMSE
 over the population standard deviation of the scored target; `None` when it is constant).
 
-`Case(spec, method="ridge", alpha=1e-3, select=None)` configures one row of a comparison.
+`Case(spec, method="ridge", alpha=1e-3, select=None, training=None)` configures one row of a comparison.
+
+### Training graph parameters
+
+`Training(starts=20, max_steps=100, confidence=0.95, noise=None)` makes `fit` adjust the `trainable` entries of a
+signal graph, together with the readout. It needs float64.
+
+| Field | Meaning |
+|---|---|
+| `starts` | starting points; the first is `init`, the others are drawn around it with `seed` |
+| `max_steps` | Levenberg-Marquardt steps per start |
+| `confidence` | level of the intervals; `None` skips them |
+| `noise` | known standard deviation of the targets, one number or one per target. Otherwise it is estimated from the residuals |
+
+The fitted graph is `model.spec`. `model.estimates` has one record per number:
+
+| Key | Meaning |
+|---|---|
+| `path`, `transform`, `start`, `value` | which parameter, first starting value, fitted value |
+| `low`, `high` | limits of the interval; `None` when there is no limit within a factor 10⁴ (or within the bounds) |
+| `status` | `determined`, `lower limit only`, `upper limit only`, `not determined`, `interval not computed` |
+
+`model.report["training"]` keeps every start with its end point, loss, steps and outcome. Notes announce
+local optima, starts that failed, values that ended at a bound and searches that ran out of steps.
 
 ## Errors
 

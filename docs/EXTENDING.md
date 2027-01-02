@@ -16,7 +16,7 @@ physical chemistry usually needs no new unit: write the reactions.
    state the limit. Use JAX functions so that gradients work.
 
 2. **Register it** in `SIGNAL_KINDS`: equation, parameters with their limits (`Param`), ports, state size,
-   domain, solver and the test file. Parameters of type `int` are structural and cause a new
+   domain, solver and the test file. `Param(trainable=...)` lists the transforms that training may use. Parameters of type `int` are structural and cause a new
    compilation. Start with `status="experimental"`.
 
 3. **Test it** in `tests/library/`, with the constants of `tests/tolerances.py`:

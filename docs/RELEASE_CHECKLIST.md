@@ -3,17 +3,18 @@
 The candidate is local. Nothing was pushed, tagged or uploaded. The package keeps the classifier
 `Private :: Do Not Upload`, which PyPI rejects.
 
-## Done for 0.1.0rc1
+## Done for 0.1.0rc2
 
 - [x] Base commit and every incorporated module traced (`docs/INTEGRATION_MAP.md`)
 - [x] Public imports of the base revision still work (`tests/library/test_lab_result.py`)
-- [x] Six lessons run from the installed wheel, outside the checkout, without private assets
+- [x] Eight lessons run from the installed wheel, outside the checkout, without private assets
 - [x] Wheel and source archive inspected: no data, run outputs, internal notes or absolute paths
 - [x] Numerical checks, causality, conservation and the model round trip pass (`docs/VALIDATION.md`)
 
 ## Decisions for the maintainer
 
-- [x] Library tests and lessons confirmed on Windows (2027-01-01). The built wheel was not tried there
+- [ ] Confirm 0.1.0rc2 on Windows. The tests and lessons of the previous state passed there (2027-01-01);
+      the training code and the built wheel were not tried
 - [ ] Licence and copyright holder, including TAMU obligations
 - [ ] Authors and acknowledgements, confirmed with each person. Supervision is not authorship
 - [ ] Whether the public wheel keeps the research modules (`aging`, `criticism`, `interrogation`,

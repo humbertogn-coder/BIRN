@@ -18,7 +18,8 @@ Three experiments on the same tank, with the same number of readings:
 
 Method. Predict the readings for many candidate rates and keep those that fit as well as the
 best one, up to what noise explains: SSE(rate) - min SSE <= 3.84 * noise^2, an approximate 95 %
-interval for one parameter with known noise.
+interval for one parameter with known noise. ``lab.fit`` with ``lab.Training`` does this search for
+you, also with several parameters (lesson 8).
 
 Reference. A scalar recurrence with ``math`` for the predictions, and the closed-form
 sensitivity of the transient, u * t * exp(-rate * t), for the width of its interval.
