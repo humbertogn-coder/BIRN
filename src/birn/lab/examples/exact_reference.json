@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "mode": "signal",
+  "inputs": {"pulse": {"width": 1}},
+  "nodes": {
+    "fast": {"kind": "tank", "params": {"rate": 1.0}, "initial": [0.0]},
+    "slow": {"kind": "tank", "params": {"rate": 0.25}, "initial": [0.0]},
+    "lag3": {"kind": "delay", "params": {"lag": 3, "padding": 0.0}},
+    "blend": {"kind": "mix", "params": {"weights": [0.7, 0.3]}}
+  },
+  "edges": [
+    {"from": "input.pulse", "to": "fast.in"},
+    {"from": "input.pulse", "to": "slow.in"},
+    {"from": "input.pulse", "to": "lag3.in"},
+    {"from": "fast.out", "to": "blend.in1"},
+    {"from": "slow.out", "to": "blend.in2"}
+  ],
+  "outputs": {"answers": ["lag3.out", "blend.out"]},
+  "trainable": []
+}

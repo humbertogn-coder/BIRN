@@ -1,0 +1,35 @@
+{
+  "experiment_id": "library-trained-v1",
+  "frozen": "2027-01-01",
+  "purpose": "Teaching comparison for lesson 8: do trained tank rates improve predictions on new episodes? Synthetic data with known answers. It does not support a claim about real data.",
+  "runner": "examples/library/08_train_dynamics.py",
+  "data": {
+    "generator": "numpy Generator(PCG64(seed)): uniform(size=(30, 24)), each level held for 4 intervals; then standard_normal((30, 96)) for the noise",
+    "seeds": [31, 32, 33],
+    "episodes": {"train": 6, "validation": 4, "test": 20},
+    "intervals": 96,
+    "noise": 0.02,
+    "targets": {
+      "mixture": "0.6 and 0.4 times two tanks with rates 0.8 and 0.12, zero initial states",
+      "shift": "u[j-3], zero before the episode"
+    },
+    "labels": "noisy in all splits, so the smallest expected error is the noise"
+  },
+  "models": {
+    "readout": "ridge, alpha 0.001 for every model; the validation split is scored and never used",
+    "guess": {"rates": [0.5, 0.1]},
+    "trained": {"initial_rates": [0.5, 0.1], "transform": "softplus", "starts": 3, "seed": 0, "max_steps": 100, "optimizer": "Levenberg-Marquardt"},
+    "eight_fixed": "rates geomspace(0.02, 2, 8)",
+    "eight_taps": "lags 0 to 7",
+    "exact": "generating process, nothing fitted"
+  },
+  "metric": "RMSE per test episode",
+  "primary": "trained against guess, one verdict per target",
+  "secondary": ["trained against eight_fixed", "trained against eight_taps"],
+  "rule": "improves if, in all three data sets, the mean episode RMSE is at least 5 % lower and the 95 % paired bootstrap interval (2000 resamples of the 20 episodes, seed 0) lies below zero",
+  "expected_before_running": {
+    "mixture": "training improves on the guess; eight fixed tanks come close to the trained pair",
+    "shift": "training helps less and stays far behind the delayed inputs"
+  },
+  "development": "the script was debugged with data seed 1 only"
+}

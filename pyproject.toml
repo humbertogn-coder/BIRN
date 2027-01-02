@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "birn"
-version = "0.0.1.dev0"
-description = "Bio-Inspired Reactor Networks: differentiable compartmental chemical reaction networks for scientific machine learning (research prototype)."
+version = "0.1.0rc2"
+description = "Build, edit, simulate and compare small networks of reactor models on a laptop."
 readme = "README.md"
 # JAX >= 0.12 requires Python >= 3.12 (verified 2026-12-08, see docs/DECISIONS.md D-0003).
 requires-python = ">=3.12"
@@ -45,6 +45,29 @@ pybamm = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/birn"]
+
+# The source archive carries the library, its tests and its documentation. Internal research
+# documents, protocols and benchmarks stay in the private repository.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/birn",
+    "examples/library",
+    "configs/library",
+    "scripts/library_smoke.py",
+    "tests/conftest.py",
+    "tests/tolerances.py",
+    "tests/library",
+    "docs/QUICKSTART.md",
+    "docs/CONCEPTS.md",
+    "docs/ARCHITECTURES.md",
+    "docs/API.md",
+    "docs/EXTENDING.md",
+    "docs/LIMITATIONS.md",
+    "docs/TROUBLESHOOTING.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "environment.yml",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

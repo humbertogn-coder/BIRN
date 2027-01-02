@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-31 — `electrochem-v1` completed on measured cells: reactor states add no demonstrated benefit over matched bases; a trainable charge inventory lowers voltage error from 31.3 to 22.1 mV; a GRU (16.2) and a spline regression (18.6) beat every reactor model (best 20.4). Capacity forecasts equal simple controls (D-0056, `docs/ELECTROCHEM_RESULTS.md`)._
+_Last updated: 2027-01-01 — library consolidation (D-0057 to D-0060): `birn.lab` 0.1.0rc2, a local candidate. Progress and next steps: `docs/LIBRARY_STATUS.md`. The research record below is unchanged; the last study is `electrochem-v1` (D-0056)._
 
 ## Summary
 
@@ -29,6 +29,7 @@ _Last updated: 2026-12-31 — `electrochem-v1` completed on measured cells: reac
 | BIRN-Physarum | `physarum-v1`: adaptive transport networks vs GRU, plasticity and fast-weight controls on in-context association and switching regression, with state resets. M, H1-H3, H7 not supported. Equivalence with Hebbian memory proved and tested. D-0051, D-0052. |
 | Self-repair | `self-repair-v1`: permanent node loss in Physarum and conventional networks; R1-R6 repair rules, forgetting, repeated and targeted damage, old/new memory, damage-aware training; 55.2 CPU-min. Negative; information survives (decoder 90 %) but access is lost (73 %). D-0053, D-0054. |
 | Electrochemical reactors | `electrochem-v1`: measured Li metal-NMC811 voltage (23 cells) and +25-cycle capacity in NMC811 and Li-S (13 cells); 35 voltage models. V1, V2 not supported; C1 met only against weak comparators. D-0055, D-0056. |
+| Library | `birn.lab` 0.1.0rc2 on `feat/library-consolidation`: M0–M5 done for signal graphs. `docs/LIBRARY_STATUS.md`. |
 | 5+ | Not started. |
 
 No claim is made that BIRN or BIRN-Plant beats LSTM/GRU, predicts coulombic efficiency, or is novel.

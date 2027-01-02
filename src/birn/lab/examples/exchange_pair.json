@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "mode": "physical",
+  "units": {"time": "s", "volume": "L", "amount": "mol"},
+  "species": ["A", "B"],
+  "reactions": [{"id": "conversion", "reactants": {"A": 1}, "products": {"B": 1}}],
+  "nodes": {
+    "left": {"kind": "compartment", "volume": 1.0, "initial_c": [1.0, 0.0], "k": [0.0]},
+    "right": {"kind": "compartment", "volume": 2.0, "initial_c": [0.0, 0.0], "k": [0.0]}
+  },
+  "edges": [
+    {"kind": "passive", "from": "left", "to": "right", "conductance": [0.4, 0.4]}
+  ],
+  "outputs": {"A_pair": ["left.A", "right.A"]},
+  "trainable": []
+}

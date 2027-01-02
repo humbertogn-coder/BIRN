@@ -1,6 +1,7 @@
 # Mathematics as implemented
 
-This document describes the equations that the code **currently implements** (Phase 1).
+This document describes the equations that the code **currently implements**. Library users need
+§2–4, §7, §11, §15 and §16; the other sections belong to research modules.
 The broader specification is `docs/PROJECT_MASTER.md` §4; anything listed there but not
 here is not implemented yet.
 
@@ -405,3 +406,82 @@ series near 0, so `a = b` is handled. Limits: `x ≈ kf t a b` for small `kf t` 
 **Residual block.** `h + λ B(h)` with `λ = 0` at initialisation equals the plain network;
 `∂L/∂λ = ⟨∂L/∂h_out, B(h)⟩ ≠ 0` in general, so λ moves and the branch parameters then
 receive gradients.
+
+## 15. Graphs in `birn.lab`
+
+**Physical graphs** are solved as one coupled system with the balance of §2. With `n_i = c_i V_i`:
+
+```text
+dn_i/dt = V_i S r(c_i) + F_i (c_in,i − c_i) + Σ_e B_ie J_e
+r_ir = k_ir Π_s c_is^a_sr                       a: reactant coefficients, S = b − a
+passive  i — j:  J = g ⊙ (c_i − c_j)            directed i → j:  J = g ⊙ c_i
+```
+
+`B_ie` is −1 at the source and +1 at the destination, so transfers cancel in the sum over vessels. For
+every `w` with `wᵀS = 0` the total `wᵀn` changes only through feeds. Diagnostics, all in mol:
+
+- `balance_residual`: largest error of `Σ_i Δn_i = S Σ_i ξ_i + Σ_i (in_i − out_i)`, where extents `ξ`, inflow
+  and outflow are integrated with the state;
+- `invariant_drift`: largest change of `wᵀn` for an orthonormal basis of conserved `w` (closed graphs).
+
+Units: `k` of a reaction of order `q` is in `mol^(1−q) L^(q−1) s⁻¹`; `g` and `F` are in L/s.
+
+**Signal graphs** are evaluated unit by unit in topological order. Each unit sees the full input sequence
+and is causal, so this equals a step-by-step evaluation.
+
+| Unit | Update over interval `j` of length `Δt_j` |
+|---|---|
+| `tank` | `z ← z + (1 − e^(−λΔt_j)) (u_j − z)`, computed with `expm1` |
+| `cascade` | `x ← A_d(Δt_j) x + B_d(Δt_j) u_j`, the exact coupled transition of §11 with rates `N/τ` |
+| `delay` | `u_(j−d)`, or the padding value when `j < d` |
+| `batch_map` | `u_j / (1 + κ u_j)`, `u_j ≥ 0`, `κ ≥ 0` |
+| `mix` | `Σ_i w_i u_(i,j)` |
+
+From rest, the outlet of a cascade answers a unit step with
+`1 − e^(−Nt/τ) Σ_(m<N) (Nt/τ)^m / m!`. Two `tank` nodes in a row use the first one's end-of-interval value
+as a held input of the second: a discrete composition, different from a cascade of two stages.
+
+**Time axes.** Signal row `j` is the value at the end of interval `j`. Physical row 0 is the initial
+state. To align a physical trajectory with interval-end targets, drop row 0 explicitly.
+
+**Readout.** For target `p` with scored rows `y` and features standardized by their training mean and
+deviation, `H`:
+
+```text
+min_(w,b)  |y − H w − b|² + α |w|²
+```
+
+The intercept is not penalized. Each target is solved on its own scored rows, without an explicit
+inverse. This is `birn.readout.ridge_fit` (§10) with its penalty `α·n` rescaled to `α`.
+
+## 16. Trained graph parameters (`birn.lab.estimate`)
+
+Each trainable number `θ` is written as a function of a free number `ρ`: `log(1 + e^ρ)` (`softplus`),
+`low + (high − low) / (1 + e^(−ρ))` (`bounded`), `ρ` (`identity`), or a softmax over the weights of a mixer.
+
+**Loss.** With features `H(θ)` standardized by training rows, targets `k = 1..K` and scales `s_k`:
+
+```text
+J(θ) = Σ_k s_k⁻² min_(w,b) [ |y_k − H(θ) w − b|² + α |w|² ]        readout
+J(θ) = Σ_k s_k⁻² |y_k − h_k(θ)|²                                   method "none"
+```
+
+`s_k` is the known noise, or the standard deviation of the target in the training rows. The inner minimum is
+solved exactly (§10), so the search runs over `θ` alone. Levenberg-Marquardt (Optimistix) minimizes `J` from
+every start, with derivatives through the exact updates and through the inner solution. The lowest `J` wins;
+among equal values the earliest start wins.
+
+**Interval of one parameter.** `J_p(v)` is the minimum of `J` with that parameter held at `v` and every other
+number fitted again. The interval is the connected set around the estimate where
+
+```text
+J_p(v) − J_min ≤ q_χ²(1)                            known noise
+J_p(v) − J_min ≤ q_F(1, ν) · J_min / ν              noise estimated, ν = rows − fitted numbers
+```
+
+with `q` the 95 % quantile. The search goes outwards in `log θ`, in the logit of a bounded value or in the
+value of an `identity` weight, and ends after a factor `10⁴` (a share `10⁻⁴` from a bound). If `J_p` never
+crosses the threshold, that side has no limit and is reported as `None`.
+
+For one linear parameter this is the usual t interval. Here it is approximate, and it is measured in
+`benchmarks/library/interval_coverage.py`.

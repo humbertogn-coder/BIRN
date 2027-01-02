@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "mode": "signal",
+  "inputs": {"pulse": {"width": 1}},
+  "nodes": {
+    "fast": {"kind": "tank", "params": {"rate": 1.0}, "initial": [0.0]},
+    "slow": {"kind": "tank", "params": {"rate": 0.25}, "initial": [0.0]},
+    "lag1": {"kind": "delay", "params": {"lag": 1, "padding": 0.0}},
+    "lag2": {"kind": "delay", "params": {"lag": 2, "padding": 0.0}},
+    "lag3": {"kind": "delay", "params": {"lag": 3, "padding": 0.0}}
+  },
+  "edges": [
+    {"from": "input.pulse", "to": "fast.in"},
+    {"from": "input.pulse", "to": "slow.in"},
+    {"from": "input.pulse", "to": "lag1.in"},
+    {"from": "input.pulse", "to": "lag2.in"},
+    {"from": "input.pulse", "to": "lag3.in"}
+  ],
+  "outputs": {
+    "memory": ["fast.out", "slow.out"],
+    "taps": ["input.pulse", "lag1.out", "lag2.out", "lag3.out"]
+  },
+  "trainable": []
+}

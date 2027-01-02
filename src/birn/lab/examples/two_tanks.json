@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "mode": "signal",
+  "inputs": {"pulse": {"width": 1}},
+  "nodes": {
+    "fast": {"kind": "tank", "params": {"rate": 1.0}, "initial": [0.0]},
+    "slow": {"kind": "tank", "params": {"rate": 0.25}, "initial": [0.0]}
+  },
+  "edges": [
+    {"from": "input.pulse", "to": "fast.in"},
+    {"from": "input.pulse", "to": "slow.in"}
+  ],
+  "outputs": {"memory": ["fast.out", "slow.out"]},
+  "trainable": []
+}

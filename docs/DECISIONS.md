@@ -937,3 +937,76 @@ removes 30 % of the error of E0. Kinetic constants are unidentifiable at a singl
 current reactor states are only a basis of functions of time.
 
 **Decision.** No more reactor compartments on these data. Not pushed; Carlos decides the next data.
+
+## D-0057 — From architecture research to library maintenance (2027-01-01, active)
+
+**Request (Carlos, 2027-01-01).** Consolidate BIRN into a small Python library, following his brief
+"Consolidating Bio-Inspired Reactor Networks into a Python library".
+
+**Decision.** Base `1bdb9be`, the descendant of every other branch (`docs/INTEGRATION_MAP.md`). New
+work on `feat/library-consolidation`. The numerical core is reused without changes. Research modules,
+protocols and results are preserved and stay off the quick-start path. No new research campaign, model
+family, dataset or dependency. Public release, licence and authorship remain Carlos's decisions.
+
+**Rationale.** The studies did not show a predictive advantage for reactor networks. What is worth
+keeping is a tested way to build, change and check them next to simple controls.
+
+**Baseline.** 394 tests passed and lint was clean before any edit.
+
+## D-0058 — Design of `birn.lab` 0.1.0rc1 (2027-01-01, active)
+
+**Decision.** One new subpackage, `birn.lab`, over the unchanged core. Choices that the brief left open:
+
+- **Signal loops are rejected**, with the cycle in the message. Delay-buffer feedback is not implemented.
+- **Optional defaults are filled in a resolved copy.** The hash and equality use that copy; `to_dict()`
+  returns what the user wrote.
+- **Joining signals** uses numbered ports (`in1`, `in2`, ...) so that the order is explicit in the edge.
+- **Mixer weights may be signed.** `birn.plant.mix_signals` (softmax) is not used in graphs because exact
+  weights 0 and 1 are required.
+- **Serial tanks** in a graph are a discrete composition; `describe()` says so and points to `cascade`.
+- **float32** is allowed, announced in every summary, and gets looser default solver tolerances.
+- **A solver that gives up** returns `status="failed"` instead of raising; invalid arguments raise.
+- **Exports identify inputs by a hash.** Outputs and states may still contain samples (delays).
+- **`trainable` is checked and displayed only.** No graph parameter is fitted in this release (M5).
+- **Lessons 7 and 8** of the brief (identifiability, trained dynamics) are pending.
+- **Version** `0.1.0rc1`, still `Private :: Do Not Upload`. The source archive leaves out internal documents.
+
+**Protocol.** `library-pulse-v1` was committed in `e606120` before its only run.
+
+**Rationale.** Smallest interface that lets a new user change a network, see what changed and check it.
+
+## D-0059 — Windows confirmation and lesson 7 (2027-01-01, active)
+
+**Windows.** Carlos ran the library tests (170 passed) and the six lessons on Windows from `036ed85`.
+
+**Lesson 7.** Three simulated experiments on one tank with the same number of readings. Settled under a
+constant input: every rate fits equally well. Constant input from an empty tank, and pulses: the rate is
+determined within about 8 % and 4 %. The lesson reports when an interval misses the true rate (one of its
+three noise seeds does) together with the coverage over 2000 repeats, instead of choosing another seed.
+
+**Choices.** Known noise and a likelihood-ratio interval, because they need no new library code. Version
+and archives of 0.1.0rc1 are unchanged.
+
+## D-0060 — Trained graph parameters and lesson 8 (2027-01-01, active)
+
+**Request (Carlos, 2027-01-01).** Add the fitting of tank rates, each with its interval and a warning when the
+data do not fix it, and lesson 8.
+
+**Design.** `lab.fit(..., training=lab.Training())` fits the `trainable` entries of signal graphs.
+
+- Levenberg-Marquardt from Optimistix, already a dependency, instead of the AdamW loop of
+  `birn.training`: few parameters, smooth least squares, no learning rate to tune. The old loop is unchanged.
+- The ridge head is solved inside the residuals, so a trained graph and a fixed one use the same readout.
+- Profile intervals instead of linear standard errors, because they can have an open side. That is the case
+  that matters most (lesson 7).
+- A parameter that the data do not fix is reported in capitals in the summary, with the range that fits.
+- Physical graphs are not covered. That needs its own data format and is the next candidate.
+
+**A failure found and corrected.** `library-trained-v1` (frozen in `2518ff9`) used 3 starts. They stopped,
+in agreement, in a local optimum of the `shift` target in 2 of 3 data sets. The run stays on record. The
+default is now 20 starts, the summary announces disagreement between starts, ties go to the declared
+start, and `library-trained-v2` (frozen in `800c4e1`) repeated the comparison on new data.
+
+**Outcome.** Training recovers the hidden rates and beats a wrong guess. It does not beat eight fixed tanks
+when predicting, and it returns consistent, narrow and meaningless rates for a process without tanks.
+`docs/VALIDATION.md`.

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "mode": "physical",
+  "units": {"time": "s", "volume": "L", "amount": "mol"},
+  "species": ["A", "B"],
+  "reactions": [{"id": "conversion", "reactants": {"A": 1}, "products": {"B": 1}}],
+  "nodes": {
+    "tank": {
+      "kind": "cstr",
+      "volume": 2.0,
+      "initial_c": [0.0, 0.0],
+      "k": [0.3],
+      "feed": {"flow_rate": 0.4, "concentration": [1.0, 0.0]}
+    }
+  },
+  "edges": [],
+  "outputs": {"outlet": ["tank.A", "tank.B"]},
+  "trainable": []
+}
